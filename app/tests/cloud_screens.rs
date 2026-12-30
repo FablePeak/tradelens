@@ -168,6 +168,9 @@ fn a_new_machine_restores_the_data_of_the_old_one_and_keeps_a_copy_of_its_own() 
     let drive = "khôi phục";
     let (old, new) = (demo_fixture(drive, Start::In), demo_fixture(drive, Start::Out));
     seed(&mut old.db());
+    for key in ["cloud.auto_sync", "ai.on"] {
+        old.db().set_setting(key, "1").expect("the old machine is set up its own way");
+    }
     let mut a = start(&old);
     open_cloud(&mut a);
     a.wait_for(EMAIL).expect("the old machine is signed in");
@@ -207,6 +210,9 @@ fn a_new_machine_restores_the_data_of_the_old_one_and_keeps_a_copy_of_its_own() 
         Some("memory"),
         "the device's own settings stay"
     );
+    for key in ["cloud.auto_sync", "ai.on"] {
+        assert_eq!(restored.setting(key).expect("reads"), None, "{key} of the old machine stays there");
+    }
     assert_ne!(restored.device_id().expect("id"), copy.device_id().expect("id"));
 
     // The pages read the new database: the trade shows in the list.

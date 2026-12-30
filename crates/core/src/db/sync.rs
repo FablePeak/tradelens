@@ -14,7 +14,8 @@ use serde_json::Value;
 
 use crate::model::{Deal, Origin};
 use crate::sync::{
-    Body, Change, FieldOp, Fields, Stamp, Winner, apply_op, diff, entity, is_synced_setting, merge_deal, new_uid,
+    Body, Change, FieldOp, Fields, Stamp, Winner, apply_op, diff, entity, is_device_local, is_synced_setting,
+    merge_deal, new_uid,
 };
 
 use super::{DEVICE_ID_KEY, Db, DbError, Result, append_change, device_id, now_ms, set_setting_on, setting_on, views};
@@ -200,6 +201,15 @@ pub(super) fn logged_delete(
         record(conn, kind, key, before.as_ref(), None)?;
     }
     Ok(())
+}
+
+/// The settings that belong to this device ([`is_device_local`]), without the sync's own bookkeeping.
+fn local_settings_on(conn: &Connection) -> Result<Vec<(String, String)>> {
+    let mut stmt = conn.prepare("SELECT key, value FROM settings ORDER BY key")?;
+    let mut settings =
+        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<Vec<(String, String)>>>()?;
+    settings.retain(|(key, _)| is_device_local(key) && !key.starts_with("sync."));
+    Ok(settings)
 }
 
 /// Logs a setting the trader changed, unless it belongs to this device.
@@ -629,9 +639,20 @@ impl Db {
         Ok(())
     }
 
+    /// The settings that belong to this device and never sync ([`is_device_local`]), as `(key, value)`,
+    /// without the sync's own bookkeeping: what a restore from another device writes back.
+    ///
+    /// # Errors
+    ///
+    /// [`DbError::Sqlite`] when the query fails.
+    pub fn device_local_settings(&self) -> Result<Vec<(String, String)>> {
+        local_settings_on(&self.conn)
+    }
+
     /// Makes a database restored from another device's snapshot a device of its own: a new
     /// device id, an empty log (the snapshot's log is the old device's, which pushes it itself),
-    /// and cursors that say the old device's changes up to the snapshot are already in.
+    /// cursors that say the old device's changes up to the snapshot are already in, and none of the
+    /// settings that belong to the old device ([`Db::device_local_settings`]).
     /// Returns the old device's id.
     ///
     /// # Errors
@@ -643,6 +664,11 @@ impl Db {
         let last: Option<i64> =
             tx.query_row("SELECT MAX(seq) FROM changes WHERE device_id = ?1", [&old], |r| r.get(0))?;
         tx.execute("DELETE FROM changes", [])?;
+        // How the old device was set up (its auto sync, its MT5 accounts, what its AI may read) is not
+        // this one's; what this one had is for the caller to write back.
+        for (key, _) in local_settings_on(&tx)? {
+            tx.execute("DELETE FROM settings WHERE key = ?1", [&key])?;
+        }
         tx.execute("DELETE FROM cloud_state WHERE provider <> ?1", [provider])?;
         // What the old device knew of the drive says nothing sure about it now: ask the drive again.
         tx.execute("DELETE FROM sync_uploaded", [])?;

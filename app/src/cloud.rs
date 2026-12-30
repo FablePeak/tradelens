@@ -946,12 +946,10 @@ fn attachments_folder(database: &Path) -> PathBuf {
 
 /// The settings that belong to this device, read from the database about to be replaced.
 fn local_settings(database: &Path) -> Vec<(String, String)> {
-    let Ok(db) = Db::open(database) else { return Vec::new() };
-    let mut keys = Env::keys();
-    keys.push("appearance".to_owned());
-    // The MT5 accounts run in terminals of this machine: they stay with it, not with the restored data.
-    keys.extend(crate::mt5::LOCAL_SETTINGS.iter().map(|key| (*key).to_owned()));
-    keys.into_iter().filter_map(|key| db.setting(&key).ok().flatten().map(|value| (key, value))).collect()
+    Db::open(database).and_then(|db| db.device_local_settings()).unwrap_or_else(|error| {
+        log::warn!("cloud: cannot read this machine's settings before the restore: {error}");
+        Vec::new()
+    })
 }
 
 /// What a sync or a restore did, for the screen.
@@ -990,15 +988,17 @@ mod tests {
     }
 
     #[test]
-    fn the_mt5_accounts_of_this_machine_are_kept_through_a_restore() {
+    fn the_settings_of_this_machine_are_kept_through_a_restore() {
         let dir = tempfile::tempdir().expect("a temp dir");
         let path = dir.path().join("tradelens.db");
         let mut db = Db::open(&path).expect("the database opens");
         db.set_setting(crate::mt5::ACCOUNTS_SETTING, r#"[{"login":"1","server":"S"}]"#).expect("stored");
-        db.set_setting("mt5.plan_prompt", "0").expect("stored");
+        for key in ["mt5.plan_prompt", AUTO_SYNC_SETTING, "appearance", "ai.on"] {
+            db.set_setting(key, "0").expect("stored");
+        }
         drop(db);
         let kept = local_settings(&path);
-        for key in [crate::mt5::ACCOUNTS_SETTING, "mt5.plan_prompt"] {
+        for key in [crate::mt5::ACCOUNTS_SETTING, "mt5.plan_prompt", AUTO_SYNC_SETTING, "appearance", "ai.on"] {
             assert!(kept.iter().any(|(k, _)| k == key), "{key} stays with this machine: {kept:?}");
         }
     }

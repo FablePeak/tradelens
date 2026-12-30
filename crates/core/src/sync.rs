@@ -212,11 +212,11 @@ pub fn split_key(key: &str) -> Vec<String> {
 /// A setting that belongs to this device and never syncs: the device's id and the sync's own
 /// bookkeeping (`sync.`), device identity and window state (`device.`, `window.`), the data
 /// folder, the colour scheme (each machine follows its own), the old bridge's port, what the AI
-/// assistant may use (`ai.`: agreeing to send data on one machine is not agreeing on another) and
-/// anything under `cloud.`.
+/// assistant may use (`ai.`: agreeing to send data on one machine is not agreeing on another), the
+/// MT5 accounts and terminals of this machine (`mt5.`) and anything under `cloud.`.
 pub fn is_device_local(key: &str) -> bool {
     const KEYS: [&str; 3] = ["appearance", "data_dir", "data_folder"];
-    const PREFIXES: [&str; 7] = ["sync.", "device.", "window.", "bridge.", "cloud.", "news.", "ai."];
+    const PREFIXES: [&str; 8] = ["sync.", "device.", "window.", "bridge.", "cloud.", "news.", "ai.", "mt5."];
     KEYS.contains(&key) || PREFIXES.iter().any(|prefix| key.starts_with(prefix))
 }
 
@@ -532,7 +532,16 @@ mod tests {
 
     #[test]
     fn device_local_settings_do_not_sync() {
-        for key in ["sync.device_id", "appearance", "window.size", "data_dir", "bridge.port", "news.url", "ai.on"] {
+        for key in [
+            "sync.device_id",
+            "appearance",
+            "window.size",
+            "data_dir",
+            "bridge.port",
+            "news.url",
+            "ai.on",
+            "mt5.accounts",
+        ] {
             assert!(is_device_local(key), "{key}");
         }
         for key in ["time_display", "review.template.week"] {

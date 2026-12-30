@@ -342,6 +342,12 @@ an item in the same shape: **Rule**, **Why** (the bug), **Check**.
 - **The legacy data folder** `%APPDATA%\default` is only copied (`core::legacy::adopt`), never modified or deleted.
 - **The user's private data** (Notion export, real database) is for local checks only. Never commit it, and never copy its content into fixtures or docs.
 
+- **What belongs to a device is said once, in `sync::is_device_local`,** and a restore drops all of it from the snapshot
+  (`Db::restored_as_new_device`) before this machine's own is written back. A new setting of the machine gets a prefix listed there.
+  Why: the restore wrote back only what the new machine had already set, so on a fresh one the old machine's auto sync, dark mode and
+  the AI's permissions came along; the MT5 accounts, listed apart in `mt5.rs`, even synced between machines. Check:
+  `a_restore_brings_none_of_the_old_devices_own_settings` (`crates/core/tests/sync.rs`).
+
 ## 5. Checking on the real app
 
 The user is explicit: "kiểm tra = app thật" (check on the real app). Passing headless tests is not enough. Many UI bugs only show to the eye: the search box wrapping, narrow table columns, charts drawn wrong, empty modals.

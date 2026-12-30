@@ -46,9 +46,6 @@ pub(crate) const PYTHON_SETTING: &str = "mt5.python";
 /// `0`: a position that opens does not put the plan prompt on screen.
 pub(crate) const PROMPT_SETTING: &str = "mt5.plan_prompt";
 
-/// The connection's settings that belong to this machine: a restore from another one keeps them.
-pub(crate) const LOCAL_SETTINGS: [&str; 4] = [ACCOUNTS_SETTING, MODE_SETTING, PYTHON_SETTING, PROMPT_SETTING];
-
 /// What the deals a link writes are stored as (`deals.source`): an MT5 feed, so they are not editable.
 const SOURCE: &str = "mt5";
 
