@@ -32,7 +32,7 @@ TradeLens tự lấy lệnh từ tài khoản MT5, gom thành từng giao dịch
 đã làm đúng kế hoạch chưa, và rút ra bài học gì. Mục tiêu là biến lịch sử giao dịch thành thứ bạn có thể học từ đó,
 thay vì chỉ là một bảng số.
 
-App chạy trên Windows và macOS, dữ liệu nằm trên máy của bạn và có thể đồng bộ qua Google Drive của chính bạn. Giao diện
+App chạy trên Windows và macOS, dữ liệu nằm trên máy của bạn và có thể đồng bộ qua Google Drive hoặc OneDrive của chính bạn. Giao diện
 tiếng Việt và tiếng Anh, tối hoặc sáng, đổi ngay trong Cài đặt.
 
 ### Lệnh tự vào nhật ký
@@ -85,14 +85,14 @@ Trợ lý tắt sẵn; bật trong Cài đặt nếu bạn muốn dùng, bằng 
 
 ### Đồng bộ và chia sẻ
 
-- **Đồng bộ nhiều máy** qua Google Drive của bạn: tự động mỗi 15 phút và khi đóng app, sửa trên hai máy cùng lúc không
-  mất dữ liệu; khôi phục toàn bộ sang máy mới. OneDrive chưa bật trong bản phát hành.
+- **Đồng bộ nhiều máy** qua Google Drive hoặc OneDrive của bạn: tự động mỗi 15 phút và khi đóng app, sửa trên hai máy cùng lúc không
+  mất dữ liệu; khôi phục toàn bộ sang máy mới.
 - **Thẻ chia sẻ kết quả** (có thể ẩn số tiền, chỉ hiện R) và **báo cáo PDF** theo tháng.
 
 ### Quyền riêng tư
 
 - Dữ liệu giao dịch và nhật ký nằm trên máy của bạn. TradeLens không có máy chủ riêng; khi bật đồng bộ, dữ liệu đi thẳng
-  tới Google Drive của bạn.
+  tới Google Drive hoặc OneDrive của bạn.
 - Trợ lý AI tắt sẵn. Khi bật, mỗi câu hỏi gửi thẳng tới OpenAI hoặc Google: tin nhắn, ảnh bạn đính kèm và phần nhật ký cần
   để trả lời. Ghi chú và số tiền chỉ được gửi khi bạn bật riêng từng mục; về tài khoản MT5 chỉ gửi tên server và 3 số cuối.
 - Mật khẩu MT5 chỉ được lưu khi bạn chọn **Lưu mật khẩu**. Mật khẩu, API key và phiên đăng nhập nằm trong kho mật khẩu của
@@ -132,7 +132,7 @@ TradeLens pulls your trades straight from your MT5 accounts, groups them into tr
 helps you write down why you entered, whether you followed your plan, and what you learned. The aim is to turn your
 trading history into something you can learn from, not just a table of numbers.
 
-It is a desktop app for Windows and macOS. Your data stays on your computer and can sync through your own Google Drive.
+It is a desktop app for Windows and macOS. Your data stays on your computer and can sync through your own Google Drive or OneDrive.
 The interface comes in English and Vietnamese, dark or light, and switches at once in Settings.
 
 <p align="center">
@@ -193,15 +193,14 @@ Gemini API key.
 
 ### Sync and share
 
-- **Sync across computers** through your own Google Drive: every 15 minutes and when you close the app; edits made on two
-  machines at once are merged without losing data; restore everything on a new computer. OneDrive is not enabled in the
-  released builds yet.
+- **Sync across computers** through your own Google Drive or OneDrive: every 15 minutes and when you close the app; edits made on two
+  machines at once are merged without losing data; restore everything on a new computer.
 - **Share cards** (amounts can be hidden to show only R) and a **monthly PDF report**.
 
 ### Privacy
 
 - Your trades and journal stay on your computer. TradeLens has no server of its own; when sync is on, data goes straight to
-  your own Google Drive.
+  your own Google Drive or OneDrive.
 - The AI assistant is off by default. When it is on, each question goes straight to OpenAI or Google: your message, the
   pictures you attach and the part of the journal needed to answer. Notes and money amounts are sent only if you switch each
   of them on; of your MT5 account, only the server name and the last 3 digits are sent.

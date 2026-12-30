@@ -3162,7 +3162,7 @@ dependencies = [
 
 [[package]]
 name = "nsh-app-tradelens"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "arboard",
  "base64 0.23.1",
@@ -5827,7 +5827,7 @@ checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
 name = "tradelens-cloud"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -5848,7 +5848,7 @@ dependencies = [
 
 [[package]]
 name = "tradelens-core"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "base64 0.23.1",
  "calamine",
@@ -5872,7 +5872,7 @@ dependencies = [
 
 [[package]]
 name = "tradelens-mt5"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "log",
  "rust-i18n",
@@ -5889,7 +5889,7 @@ dependencies = [
 
 [[package]]
 name = "tradelens-update"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek 2.2.0",
