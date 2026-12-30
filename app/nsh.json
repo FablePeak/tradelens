@@ -1,14 +1,14 @@
 {
   "name": "TradeLens",
   "id": "vn.dat.tradelens",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "build": 1,
   "icon": "icon/png/icon-1024.png",
   "appearance": "system",
   "theme": "theme.json",
   "rust": ".",
   "root": "App",
-  "updater": { "github": "DEVfancybear/tradelens", "publicKey": "Gleuq43TmrgypmgG3GqisW3wwH5GGxRR4S5RqMV+s7U=" },
+  "updater": { "github": "FablePeak/tradelens", "publicKey": "Gleuq43TmrgypmgG3GqisW3wwH5GGxRR4S5RqMV+s7U=" },
   "window": {
     "defaultSize": { "width": 1280, "height": 800 },
     "minSize": { "width": 1024, "height": 680 }

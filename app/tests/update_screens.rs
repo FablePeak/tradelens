@@ -129,12 +129,12 @@ fn checking_finds_a_newer_release_and_sends_a_run_from_the_code_to_its_page() {
     let mut app = open_settings(&fixture);
     app.wait_for_within("text:/^Chưa kiểm tra bản mới/", WAIT).expect("nothing checked by itself while off");
     check_until(&mut app, "text:/^Có bản 99\\.0\\.0: tải ở trang phát hành/");
-    app.wait_for("text:/^Chỉ bản cài đặt tự tải và cài bản mới/").expect("only a package installs itself");
-    app.wait_for("role:button[Ghi chú phát hành]").expect("the way to the release page");
+    app.wait_for_within("text:/^Chỉ bản cài đặt tự tải và cài bản mới/", WAIT).expect("only a package installs itself");
+    app.wait_for_within("role:button[Ghi chú phát hành]", WAIT).expect("the way to the release page");
     assert_eq!(app.screen().matches("role:button[Khởi động lại để cập nhật]"), Ok(false), "nothing to restart into");
     app.press("role:button[Ghi chú phát hành]").expect("the link");
     app.wait_until("the release page opening", WAIT, |screen| {
-        screen.opened_urls().iter().any(|url| url == "https://github.com/DEVfancybear/tradelens/releases")
+        screen.opened_urls().iter().any(|url| url == "https://github.com/FablePeak/tradelens/releases")
     })
     .expect("a source of its own has no release page: the list of releases opens");
 }
@@ -145,7 +145,7 @@ fn the_running_version_is_the_newest() {
     let fixture = fixture_for(&host, Some("0"));
     let mut app = open_settings(&fixture);
     check_until(&mut app, "text:/^Bản mới nhất · kiểm tra lúc \\d\\d:\\d\\d$/");
-    app.wait_for(&format!("TradeLens {RUNNING}")).expect("the version runs above it");
+    app.wait_for_within(&format!("TradeLens {RUNNING}"), WAIT).expect("the version runs above it");
 }
 
 #[test]

@@ -148,7 +148,7 @@ fn key_of(db: &Db, position: i64) -> TradeKey {
 
 fn open_page(app: &mut Headless, row: &str, marker: &str) {
     app.press(&format!("role:button[{row}]")).expect("the sidebar row is a button");
-    app.wait_for(marker).expect("the page opens");
+    app.wait_for_within(marker, WAIT).expect("the page opens");
 }
 
 fn fixture_file(name: &str) -> PathBuf {
@@ -182,10 +182,10 @@ fn a_playbook_lists_the_statistics_of_the_trades_linked_to_it() {
 
     let mut app = fixture.start();
     open_page(&mut app, "Playbook", "Playbook của bạn");
-    app.wait_for("2 lệnh · 50% thắng · Kỳ vọng —").expect("the list counts the two linked trades");
-    app.wait_for("1 lệnh · 100% thắng · Kỳ vọng —").expect("the trade with no setup is counted apart");
-    app.wait_for("Retest giữ được").expect("the setup's rules show");
-    app.wait_for("Cùng chiều trend H4").expect("and its checklist");
+    app.wait_for_within("2 lệnh · 50% thắng · Kỳ vọng —", WAIT).expect("the list counts the two linked trades");
+    app.wait_for_within("1 lệnh · 100% thắng · Kỳ vọng —", WAIT).expect("the trade with no setup is counted apart");
+    app.wait_for_within("Retest giữ được", WAIT).expect("the setup's rules show");
+    app.wait_for_within("Cùng chiều trend H4", WAIT).expect("and its checklist");
     assert!(app.screen().shows("+$60.00"), "net of the two trades: {:?}", app.screen().texts());
 }
 
@@ -194,7 +194,7 @@ fn a_playbook_is_created_edited_and_deleted() {
     let fixture = Fixture::new();
     let mut app = fixture.start();
     open_page(&mut app, "Playbook", "Playbook của bạn");
-    app.wait_for("Chưa có playbook nào").expect("the empty state shows");
+    app.wait_for_within("Chưa có playbook nào", WAIT).expect("the empty state shows");
 
     app.press("role:button[Thêm playbook]").expect("the add button");
     app.type_text("label:Tên playbook", "Pullback EMA20").expect("the name is typed");
@@ -207,7 +207,7 @@ fn a_playbook_is_created_edited_and_deleted() {
     assert_eq!(stored.name, "Pullback EMA20");
     assert_eq!(stored.symbols, ["EURUSD", "XAUUSD"]);
     assert_eq!(stored.entry_rules, ["Giá chạm EMA20"]);
-    app.wait_for("Giá chạm EMA20").expect("the saved setup shows in the detail");
+    app.wait_for_within("Giá chạm EMA20", WAIT).expect("the saved setup shows in the detail");
     assert_eq!(fixture.db().search("pullback", 5).expect("searches").len(), 1, "a saved setup is searchable");
 
     // The detail (and its edit button) shows once the store has read the setup back; the rule
@@ -235,7 +235,7 @@ fn a_playbook_is_created_edited_and_deleted() {
     assert_eq!(fixture.db().playbooks().expect("reads").len(), 1, "an unanswered question deletes nothing");
     app.answer_dialog(nsh_testing::DialogAnswer::Press("Xoá hẳn".to_owned())).expect("confirms");
     wait_until("the setup being deleted", || fixture.db().playbooks().is_ok_and(|p| p.is_empty()));
-    app.wait_for("Chưa có playbook nào").expect("the list is empty again");
+    app.wait_for_within("Chưa có playbook nào", WAIT).expect("the list is empty again");
 }
 
 #[test]
@@ -250,7 +250,7 @@ fn a_second_playbook_cannot_take_a_name_in_use() {
     app.press("role:button[Thêm playbook]").expect("the add button");
     app.type_text("label:Tên playbook", "breakout").expect("the name is typed");
     app.press("role:button[Lưu]").expect("the save button");
-    app.wait_for("Đã có playbook tên “breakout”.").expect("the form says why it did not save");
+    app.wait_for_within("Đã có playbook tên “breakout”.", WAIT).expect("the form says why it did not save");
     assert_eq!(fixture.db().playbooks().expect("setups read").len(), 1);
 }
 
@@ -345,7 +345,7 @@ fn a_missed_trade_is_recorded_with_its_reason() {
     let fixture = Fixture::new();
     let mut app = fixture.start();
     open_page(&mut app, "Lệnh bỏ lỡ", "Ghi lệnh bỏ lỡ");
-    app.wait_for("Chưa có lệnh bỏ lỡ nào").expect("the empty state shows");
+    app.wait_for_within("Chưa có lệnh bỏ lỡ nào", WAIT).expect("the empty state shows");
 
     app.type_text("label:Symbol", "xauusd").expect("the symbol is typed");
     common::toggle_on(&mut app, "role:button[Chiều: Sell]");
@@ -358,7 +358,7 @@ fn a_missed_trade_is_recorded_with_its_reason() {
     assert_eq!((stored.symbol.as_str(), stored.side), ("XAUUSD", Side::Short));
     assert_eq!(stored.reason.as_deref(), Some("fear"));
     assert_eq!(stored.notes, "Đợi thêm nến xác nhận");
-    app.wait_for("Lệnh bỏ lỡ · 1 gần nhất / 1").expect("the table counts it");
+    app.wait_for_within("Lệnh bỏ lỡ · 1 gần nhất / 1", WAIT).expect("the table counts it");
     assert_eq!(fixture.db().search("nen xac nhan", 5).expect("searches").len(), 1, "its notes are searchable");
 
     // Picked again in the table, it opens in the form to be edited.
@@ -397,13 +397,13 @@ fn missed_trades_add_up_to_the_r_left_on_the_table() {
 
     let mut app = fixture.start();
     open_page(&mut app, "Lệnh bỏ lỡ", "Ghi lệnh bỏ lỡ");
-    app.wait_for("Lệnh bỏ lỡ · 4 gần nhất / 4").expect("all four are listed");
+    app.wait_for_within("Lệnh bỏ lỡ · 4 gần nhất / 4", WAIT).expect("all four are listed");
     // +3R and +2R missed; the blocked one is a right miss and the −1R one a loss avoided.
-    app.wait_for("+5.0R").expect("the R left on the table");
-    app.wait_for("tránh được 1.0R nhờ không vào lệnh thua").expect("and the loss avoided");
-    app.wait_for("bị chặn bởi quy tắc").expect("the rule-blocked miss is counted apart");
-    app.wait_for("Sợ sau lệnh thua").expect("the most frequent reason is named");
-    app.wait_for("2 / 4 lần").expect("with how often it came up");
+    app.wait_for_within("+5.0R", WAIT).expect("the R left on the table");
+    app.wait_for_within("tránh được 1.0R nhờ không vào lệnh thua", WAIT).expect("and the loss avoided");
+    app.wait_for_within("bị chặn bởi quy tắc", WAIT).expect("the rule-blocked miss is counted apart");
+    app.wait_for_within("Sợ sau lệnh thua", WAIT).expect("the most frequent reason is named");
+    app.wait_for_within("2 / 4 lần", WAIT).expect("with how often it came up");
 
     // Each tile lists the misses behind it. "+4.0R" (the blocked one) shows in the table and in the
     // reasons card; "+3.0R" only in the table.
@@ -492,10 +492,10 @@ fn the_review_queue_lists_the_trades_that_need_a_look() {
     seed_with_a_flagged_trade(&fixture);
     let mut app = fixture.start();
     open_page(&mut app, "Tổng kết & xem lại", "Hàng chờ xem lại · 3");
-    app.wait_for("2 lệnh chưa ghi nhật ký").expect("the trades with nothing written");
-    app.wait_for("1 lệnh đánh dấu “Xem lại sau”").expect("the flagged one");
-    app.wait_for("+$80.00").expect("the week's net");
-    app.wait_for("3 lệnh").expect("and how many trades made it");
+    app.wait_for_within("2 lệnh chưa ghi nhật ký", WAIT).expect("the trades with nothing written");
+    app.wait_for_within("1 lệnh đánh dấu “Xem lại sau”", WAIT).expect("the flagged one");
+    app.wait_for_within("+$80.00", WAIT).expect("the week's net");
+    app.wait_for_within("3 lệnh", WAIT).expect("and how many trades made it");
     app.press("role:button[Mở]").expect("the flagged trade opens");
     app.wait_for_within("Nhật ký lệnh", WAIT).expect("on the trade's page");
 }
@@ -505,7 +505,7 @@ fn a_review_is_written_saved_and_found_again() {
     let fixture = Fixture::new();
     let mut app = fixture.start();
     open_page(&mut app, "Tổng kết & xem lại", "Câu hỏi tổng kết");
-    app.wait_for("3 điều làm tốt tuần này").expect("the questions of the template show");
+    app.wait_for_within("3 điều làm tốt tuần này", WAIT).expect("the questions of the template show");
     app.type_text("label:3 điều làm tốt tuần này", "Chờ retest đúng playbook").expect("an answer is typed");
     app.press("role:button[Lưu tổng kết]").expect("the save button");
 
@@ -515,7 +515,7 @@ fn a_review_is_written_saved_and_found_again() {
     wait_until("the review being stored", || fixture.db().review(None, Period::Week, start).is_ok_and(|r| r.is_some()));
     let stored = fixture.db().review(None, Period::Week, start).expect("review reads").expect("a review");
     assert_eq!(stored.answers[0], ("3 điều làm tốt tuần này".to_owned(), "Chờ retest đúng playbook".to_owned()));
-    app.wait_for("Đã lưu").expect("the form says it is saved");
+    app.wait_for_within("Đã lưu", WAIT).expect("the form says it is saved");
     assert_eq!(fixture.db().search("retest", 5).expect("searches").len(), 1, "the review is searchable");
 }
 
@@ -581,8 +581,8 @@ fn a_template_is_edited_and_asks_one_more_question() {
     app.type_text("label:Câu hỏi 5", "Điều gì làm bạn bất ngờ?").expect("the question is typed");
     app.press("role:button[Lưu mẫu]").expect("the template is saved");
     // The form asks the new question once the template is stored and read again.
-    app.wait_for("5 câu").expect("the template list counts five questions");
-    app.wait_for("Điều gì làm bạn bất ngờ?").expect("the new question shows in the form");
+    app.wait_for_within("5 câu", WAIT).expect("the template list counts five questions");
+    app.wait_for_within("Điều gì làm bạn bất ngờ?", WAIT).expect("the new question shows in the form");
     assert_eq!(fixture.db().review_template(Period::Week).expect("template reads").prompts.len(), 5);
 }
 
@@ -600,10 +600,10 @@ fn ctrl_k_finds_a_journal_note_without_accents_and_opens_its_trade() {
     let mut app = fixture.start();
     app.press_key("mod+k").expect("Ctrl+K opens the palette");
     app.type_text("label:Tìm trong nhật ký", "vao som").expect("the query is typed");
-    app.wait_for("role:button[Loại kết quả: Lệnh · 1]").expect("the trade is found, accents or not");
-    app.wait_for("Lệnh").expect("under its heading");
+    app.wait_for_within("role:button[Loại kết quả: Lệnh · 1]", WAIT).expect("the trade is found, accents or not");
+    app.wait_for_within("Lệnh", WAIT).expect("under its heading");
     app.press_key("enter").expect("Enter opens the first result");
-    app.wait_for("Nhật ký lệnh").expect("the trade's page opens");
+    app.wait_for_within("Nhật ký lệnh", WAIT).expect("the trade's page opens");
     app.wait_for_gone("role:button[Đóng tìm kiếm]", WAIT).expect("and the palette closes");
 }
 
@@ -622,10 +622,11 @@ fn a_day_note_is_found_whether_it_belongs_to_an_account_or_to_all() {
     let mut app = fixture.start();
     app.press("role:button[Mở tìm kiếm]").expect("the sidebar's search box opens the palette");
     app.type_text("label:Tìm trong nhật ký", "ky luat").expect("the query is typed");
-    app.wait_for("role:button[Loại kết quả: Nhật ký ngày · 1]").expect("the account's note is found");
+    app.wait_for_within("role:button[Loại kết quả: Nhật ký ngày · 1]", WAIT).expect("the account's note is found");
     app.clear("label:Tìm trong nhật ký").expect("the field is cleared");
     app.type_text("label:Tìm trong nhật ký", "tin tuc").expect("the other query is typed");
-    app.wait_for("role:button[Loại kết quả: Nhật ký ngày · 1]").expect("the note of all accounts is found");
+    app.wait_for_within("role:button[Loại kết quả: Nhật ký ngày · 1]", WAIT)
+        .expect("the note of all accounts is found");
     app.press_key("enter").expect("Enter opens the day");
     app.wait_for_gone("role:button[Đóng tìm kiếm]", WAIT).expect("the palette closes");
 }
@@ -635,10 +636,13 @@ fn a_query_with_no_match_says_so() {
     let fixture = Fixture::new();
     let mut app = fixture.start();
     app.press_key("mod+k").expect("Ctrl+K opens the palette");
-    app.wait_for("Gõ để tìm trong lệnh, nhật ký ngày, tổng kết, lệnh bỏ lỡ và playbook — không cần gõ dấu.")
-        .expect("an empty field says what to type");
+    app.wait_for_within(
+        "Gõ để tìm trong lệnh, nhật ký ngày, tổng kết, lệnh bỏ lỡ và playbook — không cần gõ dấu.",
+        WAIT,
+    )
+    .expect("an empty field says what to type");
     app.type_text("label:Tìm trong nhật ký", "zzzz").expect("the query is typed");
-    app.wait_for("Không có kết quả cho “zzzz”.").expect("a miss is said");
+    app.wait_for_within("Không có kết quả cho “zzzz”.", WAIT).expect("a miss is said");
     app.press_key("escape").expect("Escape clears the query");
     app.press_key("escape").expect("and closes the palette");
     app.wait_for_gone("role:button[Đóng tìm kiếm]", WAIT).expect("it is gone");
@@ -662,19 +666,19 @@ fn an_mt5_html_report_adds_its_trades() {
     let fixture = Fixture::new();
     let mut app = fixture.start();
     open_page(&mut app, "Nguồn dữ liệu", "Nhật ký import");
-    app.wait_for("Chưa import gì").expect("the log is empty");
+    app.wait_for_within("Chưa import gì", WAIT).expect("the log is empty");
 
-    app.on_pick_paths(vec![fixture_file("mt5_en_hedge.html")]).expect("answers the dialog");
+    app.on_open_dialog(vec![fixture_file("mt5_en_hedge.html")]).expect("answers the dialog");
     app.press("label:Kéo thả báo cáo MT5 vào đây").expect("the drop zone opens the dialog");
     shows_text_containing(&mut app, "the result line", "mt5_en_hedge.html: ");
     shows_text_containing(&mut app, "the deals counted", " deal mới, ");
     let db = fixture.db();
     assert!(!db.deals(None).expect("deals read").is_empty(), "the report's deals are stored");
     assert_eq!(db.accounts().expect("accounts read").len(), 1);
-    app.wait_for("Import HTML").expect("the import log names the source");
+    app.wait_for_within("Import HTML", WAIT).expect("the import log names the source");
 
     // The same report again stores nothing new.
-    app.on_pick_paths(vec![fixture_file("mt5_en_hedge.html")]).expect("answers the dialog");
+    app.on_open_dialog(vec![fixture_file("mt5_en_hedge.html")]).expect("answers the dialog");
     app.press("label:Kéo thả báo cáo MT5 vào đây").expect("the drop zone opens the dialog");
     shows_text_containing(&mut app, "the second result", " 0 deal mới, 0 deal cập nhật");
 }
@@ -686,7 +690,7 @@ fn a_file_that_is_not_a_report_is_refused_with_a_reason() {
     std::fs::write(&broken, "<html><body>không có bảng deal</body></html>").expect("writes");
     let mut app = fixture.start();
     open_page(&mut app, "Nguồn dữ liệu", "Nhật ký import");
-    app.on_pick_paths(vec![broken]).expect("answers the dialog");
+    app.on_open_dialog(vec![broken]).expect("answers the dialog");
     app.press("label:Kéo thả báo cáo MT5 vào đây").expect("the drop zone opens the dialog");
     shows_text_containing(&mut app, "the reason", "broken.html: không tìm thấy bảng Deals trong báo cáo");
 }
@@ -701,13 +705,14 @@ fn a_notion_export_is_previewed_then_imported_with_no_column_mapping() {
 
     let mut app = fixture.start();
     open_page(&mut app, "Nguồn dữ liệu", "Nhật ký import");
-    app.on_pick_paths(vec![file]).expect("answers the dialog");
+    app.on_open_dialog(vec![file]).expect("answers the dialog");
     app.press("label:Kéo thả file ZIP hoặc CSV của Notion vào đây").expect("the drop zone opens the dialog");
     shows_text_containing(&mut app, "the preview", &format!("{rows} lệnh đọc được"));
-    app.wait_for("Cột tự nhận ra (từ nội dung, không cần ghép tay)").expect("the detected fields are listed");
+    app.wait_for_within("Cột tự nhận ra (từ nội dung, không cần ghép tay)", WAIT)
+        .expect("the detected fields are listed");
     for property in &plan.properties {
         let line = format!("{} · {} · {} lệnh có giá trị", property.label, kind_name(property.kind), property.filled);
-        app.wait_for(&line).unwrap_or_else(|error| panic!("{line}: {error}"));
+        app.wait_for_within(&line, WAIT).unwrap_or_else(|error| panic!("{line}: {error}"));
     }
     assert!(fixture.db().deals(None).expect("deals read").is_empty(), "nothing is stored before the button");
     assert!(!app.screen().shows("Cột Notion"), "there is no mapping table to fill in");
@@ -724,7 +729,7 @@ fn a_notion_export_is_previewed_then_imported_with_no_column_mapping() {
     for property in &plan.properties {
         assert!(labels.contains(&property.label), "{} was created: {labels:?}", property.label);
     }
-    app.wait_for("Import Notion").expect("the import log names the source");
+    app.wait_for_within("Import Notion", WAIT).expect("the import log names the source");
 }
 
 #[test]
@@ -736,7 +741,7 @@ fn a_notion_export_can_go_to_an_mt5_account() {
     let rows = notion::read_file(&file).expect("the fixture reads").rows.len();
     let mut app = fixture.start();
     open_page(&mut app, "Nguồn dữ liệu", "Nhật ký import");
-    app.on_pick_paths(vec![file]).expect("answers the dialog");
+    app.on_open_dialog(vec![file]).expect("answers the dialog");
     app.press("label:Kéo thả file ZIP hoặc CSV của Notion vào đây").expect("the drop zone opens the dialog");
     app.wait_for_within("Nhập vào tài khoản", WAIT).expect("the account choice shows");
     // The choice lists the accounts the page has read; opened before that read lands (a loaded

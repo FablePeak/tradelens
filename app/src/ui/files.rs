@@ -10,10 +10,7 @@ use std::{
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use nsh_base::{button, theme};
-use nsh_core::{
-    file_dialog::{FileFilter, OpenDialog},
-    prelude::*,
-};
+use nsh_core::prelude::*;
 use tradelens_core::attachments::IMAGE_EXTENSIONS;
 
 use crate::i18n::plural;
@@ -85,11 +82,12 @@ pub fn sift(paths: Vec<PathBuf>, accept: Accept, pick: Pick) -> (Vec<PathBuf>, O
 ///
 /// A message for the trader when the platform has no file dialog or it failed to show.
 pub async fn pick_files(accept: Accept, pick: Pick) -> Result<Vec<PathBuf>, String> {
-    let dialog = OpenDialog::files().multiple(pick == Pick::Many).filter(accept.filter());
-    match pick_paths(dialog).await {
-        Ok(picked) => Ok(picked.unwrap_or_default()),
-        Err(error) => Err(t!("ui.files.dialog_failed", error = error)),
-    }
+    let dialog = file_dialog().filter(accept.filter());
+    let picked = match pick {
+        Pick::One => dialog.open_file().await.map(|path| path.into_iter().collect()),
+        Pick::Many => dialog.open_files().await,
+    };
+    picked.map_err(|error| t!("ui.files.dialog_failed", error = error))
 }
 
 /// Why a picture could not be put on the clipboard. It is made where the copy runs (a blocking thread,

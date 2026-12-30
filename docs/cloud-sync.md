@@ -214,7 +214,7 @@ dữ liệu ngay cả khi ảnh chưa lên hết hoặc đường truyền chậ
 3. Đổi `code` lấy token, rồi đọc email và tên từ endpoint `userinfo`. Màn đồng ý của Google cho người dùng bỏ
    tick quyền Google Drive mà vẫn đăng nhập được, nên với Google, nếu trường `scope` của câu trả lời không có
    `drive.appdata`, đăng nhập bị từ chối (`CloudError::DriveNotGranted`: «Bạn chưa cho phép TradeLens dùng Google
-   Drive…»), token bị thu hồi và không được lưu. Một lỗi 403 «insufficient authentication scopes» từ Drive
+   Drive…»), token không được lưu. Một lỗi 403 «insufficient authentication scopes» từ Drive
    (phiên cũ đã đăng nhập thiếu quyền) cũng đổi thành chính thông báo đó.
 4. `TokenSource` giữ phiên: tự làm mới access token khi sắp hết hạn (đệm 60 giây) hoặc khi API trả 401
    (làm mới đúng một lần rồi gọi lại; 401 lần hai → `CloudError::SignedOut`). Refresh token bị thu hồi
@@ -222,8 +222,8 @@ dữ liệu ngay cả khi ảnh chưa lên hết hoặc đường truyền chậ
 5. Kho khóa của hệ điều hành chỉ lưu **refresh token** và danh tính (email, tên); access token nằm trong bộ
    nhớ, vì token Microsoft có thể dài hơn giới hạn của Windows Credential Manager. Sau khi khởi động lại,
    lần gọi đầu tiên làm mới access token.
-6. `sign_out` thu hồi token ở Google (Microsoft không có endpoint thu hồi) và luôn xoá token cục bộ, kể cả
-   khi mất mạng.
+6. `TokenSource::sign_out` chỉ xoá phiên trên máy này, không gọi mạng. App không gọi endpoint thu hồi của Google:
+   thu hồi một token thì Google huỷ mọi phiên của tài khoản đó với app, nên các máy khác cũng mất đăng nhập.
 
 Gọi từ UI (luồng nền, không gọi trên luồng giao diện):
 
@@ -256,8 +256,9 @@ Màn **Đăng nhập & sync** (route `Route::Cloud`) và dòng trạng thái ở
 - **Khôi phục sang máy này:** hộp thoại xác nhận mạnh (thay toàn bộ dữ liệu, không hoàn tác). `Store::replace_database`
   chép DB đang mở sang `tradelens.before-restore.db` cạnh file dữ liệu, đóng nó (các đọc/ghi khác chờ khoá), để
   `SyncEngine::restore` ghi DB mới và sync, rồi mở lại; lỗi giữa chừng thì mở lại file đang có. Cài đặt của máy
-  (`cloud.*`, `appearance`) được ghi lại sau khi khôi phục, không lấy từ snapshot của máy cũ.
-- **Cài đặt của máy** (không đồng bộ, tiền tố `cloud.`): `cloud.provider` (nhà cung cấp đang dùng),
+  (`sync::is_device_local`: `cloud.*`, `appearance`, `ai.*`, `mt5.*`, …) được ghi lại sau khi khôi phục; của máy cũ thì
+  `Db::restored_as_new_device` xoá khỏi bản khôi phục, nên máy mới chưa đặt gì sẽ dùng mặc định.
+- **Cài đặt của máy** (không đồng bộ, tiền tố `cloud.`): `cloud.provider` (nhà cung cấp đang dùng: đặt khi đăng nhập, hoặc bằng nút "Dùng drive này" trên thẻ kia khi cả hai đã đăng nhập),
   `cloud.auto_sync`, `cloud.device_name` (tên máy trên danh sách thiết bị, mặc định tên máy tính),
   `cloud.<google|microsoft>.client_id` / `client_secret` / `redirect_host`.
 

@@ -38,7 +38,7 @@ const CHECK_EVERY: Duration = Duration::from_hours(6);
 pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The repository whose releases a run from the code checks when `nsh.json` names none.
-const DEFAULT_REPO: &str = "DEVfancybear/tradelens";
+const DEFAULT_REPO: &str = "FablePeak/tradelens";
 
 /// The folder downloads are kept in, inside the app's data folder (NSH keeps its own `updates`).
 const DOWNLOADS: &str = "update-downloads";
@@ -583,7 +583,7 @@ mod tests {
 
     #[test]
     fn the_release_notes_link_goes_to_the_release_found_or_the_list() {
-        assert_eq!(state(Phase::Idle).notes_page(), "https://github.com/DEVfancybear/tradelens/releases");
+        assert_eq!(state(Phase::Idle).notes_page(), "https://github.com/FablePeak/tradelens/releases");
         let found = State { page: Some("https://example.com/v0.4.1".into()), ..state(Phase::Idle) };
         assert_eq!(found.notes_page(), "https://example.com/v0.4.1");
     }

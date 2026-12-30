@@ -121,7 +121,7 @@ fn key_of(db: &Db, position: i64) -> TradeKey {
 
 fn open_trade(app: &mut Headless, symbol: &str) {
     app.press("role:button[Lệnh]").expect("the trades row is a button");
-    app.wait_for(&format!("role:button[Mở nhật ký lệnh {symbol}]")).expect("the trades load");
+    app.wait_for_within(&format!("role:button[Mở nhật ký lệnh {symbol}]"), WAIT).expect("the trades load");
     press_until(app, &format!("role:button[Mở nhật ký lệnh {symbol}] >> nth=0"), "Nhật ký lệnh");
 }
 
@@ -171,7 +171,7 @@ fn a_custom_property_edited_on_a_trade_is_saved_with_the_journal() {
     db.apply_field_def(&focus_property(FieldScope::Trade, FieldKind::Text)).expect("the property is added");
     let mut app = fixture.start();
     open_trade(&mut app, "XAUUSD");
-    app.wait_for("label:Sửa thuộc tính Khung vào lệnh").expect("the trader's own property is in the form");
+    app.wait_for_within("label:Sửa thuộc tính Khung vào lệnh", WAIT).expect("the trader's own property is in the form");
 
     app.type_text("label:Khung vào lệnh", "M15").expect("types in the property");
     app.press("role:button[Điểm thực thi: 3 sao]").expect("a built-in is edited next to it");
@@ -278,7 +278,7 @@ fn a_built_in_property_can_be_hidden_but_not_deleted() {
     open_trade(&mut app, "XAUUSD");
     app.wait_for_within("label:Sửa thuộc tính Lỗi", WAIT).expect("the built-in is in the form");
     press_until(&mut app, "label:Sửa thuộc tính Lỗi", "role:button[Ẩn khỏi form]");
-    app.wait_for("text:/Thuộc tính có sẵn không xoá được/").expect("the menu says why there is no delete");
+    app.wait_for_within("text:/Thuộc tính có sẵn không xoá được/", WAIT).expect("the menu says why there is no delete");
     assert!(
         app.screen().matches("role:button[Xoá thuộc tính]") != Ok(true),
         "a built-in offers no delete: {:?}",
@@ -297,8 +297,8 @@ fn the_exit_deals_reason_prefills_the_exit_reason_without_creating_an_entry() {
     db.upsert_batch(&batch(vec![opening, closing]), "test").expect("stored");
     let mut app = fixture.start();
     open_trade(&mut app, "XAUUSD");
-    app.wait_for("Gợi ý từ deal đóng: Chạm SL").expect("the deal's reason is suggested");
-    app.wait_for("Đã lưu").expect("nothing is pending");
+    app.wait_for_within("Gợi ý từ deal đóng: Chạm SL", WAIT).expect("the deal's reason is suggested");
+    app.wait_for_within("Đã lưu", WAIT).expect("nothing is pending");
     assert!(db.journal(&key_of(&db, 1)).expect("reads").is_none(), "opening a trade writes no entry");
 }
 
@@ -322,11 +322,11 @@ fn the_plan_is_set_against_what_the_trade_did() {
     db.save_journal(&key_of(&db, 2), &planned).expect("the plan is stored");
     let mut app = fixture.start();
     open_trade(&mut app, "XAUUSD");
-    app.wait_for("Kế hoạch lúc vào vs thực tế").expect("the comparison shows");
-    app.wait_for("Phá đỉnh phiên Á, retest giữ được").expect("the thesis shows");
-    app.wait_for("+0.20 (trượt giá)").expect("the entry slippage is named");
-    app.wait_for("Viết trước khi đóng").expect("the plan was written before the close");
-    app.wait_for("đúng kế hoạch").expect("the stop was kept");
+    app.wait_for_within("Kế hoạch lúc vào vs thực tế", WAIT).expect("the comparison shows");
+    app.wait_for_within("Phá đỉnh phiên Á, retest giữ được", WAIT).expect("the thesis shows");
+    app.wait_for_within("+0.20 (trượt giá)", WAIT).expect("the entry slippage is named");
+    app.wait_for_within("Viết trước khi đóng", WAIT).expect("the plan was written before the close");
+    app.wait_for_within("đúng kế hoạch", WAIT).expect("the stop was kept");
 
     // Another trade has no plan: it offers to write one.
     common::press_until(&mut app, "role:button[‹ Lệnh trước]", |screen| {
@@ -345,7 +345,7 @@ fn a_picture_added_to_a_trade_is_saved_into_its_journal() {
     let uri = url::Url::from_file_path(&source).map(String::from).expect("absolute");
     let mut app = fixture.start();
     open_trade(&mut app, "XAUUSD");
-    app.wait_for("label:Thêm ảnh vào Ảnh chart").expect("the gallery shows");
+    app.wait_for_within("label:Thêm ảnh vào Ảnh chart", WAIT).expect("the gallery shows");
     app.drop_files("label:Thêm ảnh vào Ảnh chart", vec![uri]).expect("drops a picture");
     wait_until("the picture being saved", || {
         db.journal(&key_of(&db, 2)).expect("reads").is_some_and(|e| e.screenshots.len() == 1)
@@ -373,11 +373,11 @@ fn a_trades_pictures_open_full_size_and_a_removal_can_be_undone() {
     open_trade(&mut app, "XAUUSD");
 
     // A picture opens over the whole window (the sidebar is under the scrim), and Escape closes it.
-    app.wait_for("label:Phóng to Ảnh chart 2").expect("the gallery shows both pictures");
+    app.wait_for_within("label:Phóng to Ảnh chart 2", WAIT).expect("the gallery shows both pictures");
     app.press("label:Phóng to Ảnh chart 2").expect("the second picture");
-    app.wait_for("2 / 2").expect("the viewer opens on it");
+    app.wait_for_within("2 / 2", WAIT).expect("the viewer opens on it");
     app.press_key("left").expect("previous");
-    app.wait_for("1 / 2").expect("the first picture");
+    app.wait_for_within("1 / 2", WAIT).expect("the first picture");
     app.press_key("escape").expect("Escape");
     app.wait_for_gone("1 / 2", WAIT).expect("the viewer closes");
 
@@ -386,7 +386,7 @@ fn a_trades_pictures_open_full_size_and_a_removal_can_be_undone() {
     wait_until("the removal being saved", || {
         db.journal(&key_of(&db, 2)).expect("reads").is_some_and(|e| e.screenshots.len() == 1)
     });
-    app.wait_for("Đã xoá ảnh ·").expect("the undo line shows");
+    app.wait_for_within("Đã xoá ảnh ·", WAIT).expect("the undo line shows");
     press_until(&mut app, "role:button[Hoàn tác]", "label:Xoá Ảnh chart 2");
     wait_until("the undo being saved", || {
         db.journal(&key_of(&db, 2)).expect("reads").is_some_and(|e| e.screenshots == pictures)
@@ -408,8 +408,8 @@ fn changing_a_propertys_type_in_the_form_editor_converts_every_entry() {
     let mut app = fixture.start();
     open_trade(&mut app, "XAUUSD");
     app.press("role:button[Tuỳ biến form]").expect("the link to the form editor");
-    app.wait_for("Tuỳ biến form nhập liệu").expect("the editor opens over the page");
-    app.wait_for("label:Sửa thuộc tính Khung vào lệnh").expect("the property is in the table");
+    app.wait_for_within("Tuỳ biến form nhập liệu", WAIT).expect("the editor opens over the page");
+    app.wait_for_within("label:Sửa thuộc tính Khung vào lệnh", WAIT).expect("the property is in the table");
 
     app.on_dialog(|_| DialogAnswer::Press("Đổi kiểu".to_owned()));
     app.press("label:Sửa thuộc tính Khung vào lệnh").expect("picks the property");
@@ -446,7 +446,7 @@ fn changing_a_propertys_type_in_the_form_editor_converts_every_entry() {
         db.form_layout(FieldScope::Trade).expect("reads").items.iter().any(|i| i.hidden)
     });
     app.press("Xong").expect("closes the editor");
-    app.wait_for("Chi tiết lệnh").expect("back on the trade");
+    app.wait_for_within("Chi tiết lệnh", WAIT).expect("back on the trade");
 }
 
 #[test]
@@ -455,9 +455,9 @@ fn a_trade_typed_in_by_hand_is_stored_with_its_journal() {
     seed(&mut fixture.db());
     let mut app = fixture.start();
     app.press("role:button[Lệnh]").expect("the trades row is a button");
-    app.wait_for("Hiển thị 2 / 2 lệnh").expect("the trades load");
+    app.wait_for_within("Hiển thị 2 / 2 lệnh", WAIT).expect("the trades load");
     app.press("role:button[Thêm lệnh]").expect("the add button");
-    app.wait_for("Nhập lệnh & nhật ký thủ công").expect("the form opens");
+    app.wait_for_within("Nhập lệnh & nhật ký thủ công", WAIT).expect("the form opens");
 
     app.type_text("label:Symbol", "GBPUSD").expect("symbol");
     common::toggle_on(&mut app, "role:button[Chiều: Sell]");
@@ -469,7 +469,8 @@ fn a_trade_typed_in_by_hand_is_stored_with_its_journal() {
     app.type_text("label:Giá ra", "1.2651").expect("close price");
     app.type_text("label:Lãi/lỗ", "264").expect("profit");
     app.type_text("label:Commission", "-5.6").expect("commission");
-    app.wait_for("text:/^Tự tính: kết quả ròng [+]\\$258[.]40 · giữ /").expect("the computed line follows");
+    app.wait_for_within("text:/^Tự tính: kết quả ròng [+]\\$258[.]40 · giữ /", WAIT)
+        .expect("the computed line follows");
     common::toggle_on(&mut app, "role:button[Tag: Tin tức]");
     app.type_text("label:Ghi chú", "Vào sớm vì sợ lỡ").expect("notes");
     app.press("role:button[Lưu lệnh]").expect("saves");
@@ -486,7 +487,7 @@ fn a_trade_typed_in_by_hand_is_stored_with_its_journal() {
     let entry = db.journal(&key).expect("reads").expect("an entry");
     assert_eq!(entry.notes, "Vào sớm vì sợ lỡ");
     assert_eq!(entry.tags, ["news"]);
-    app.wait_for("Chi tiết lệnh").expect("the new trade opens");
+    app.wait_for_within("Chi tiết lệnh", WAIT).expect("the new trade opens");
 }
 
 #[test]
@@ -495,9 +496,9 @@ fn an_empty_trade_form_is_saved_as_a_trade_to_fill_in_later() {
     seed(&mut fixture.db());
     let mut app = fixture.start();
     app.press("role:button[Lệnh]").expect("the trades row is a button");
-    app.wait_for("Hiển thị 2 / 2 lệnh").expect("the trades load");
+    app.wait_for_within("Hiển thị 2 / 2 lệnh", WAIT).expect("the trades load");
     app.press("role:button[Thêm lệnh]").expect("the add button");
-    app.wait_for("Nhập lệnh & nhật ký thủ công").expect("the form opens");
+    app.wait_for_within("Nhập lệnh & nhật ký thủ công", WAIT).expect("the form opens");
 
     app.press("role:button[Lưu lệnh]").expect("saves an empty form");
     let db = fixture.db();
@@ -515,11 +516,11 @@ fn ctrl_n_opens_the_manual_entry_form_from_the_trades_list() {
     let fixture = Fixture::new();
     let mut app = fixture.start();
     app.press("role:button[Lệnh]").expect("the trades row is a button");
-    app.wait_for("Chưa có lệnh nào").expect("the trades page opens");
+    app.wait_for_within("Chưa có lệnh nào", WAIT).expect("the trades page opens");
     app.press_key("ctrl+n").expect("the shortcut");
-    app.wait_for("Nhập lệnh & nhật ký thủ công").expect("the form opens");
+    app.wait_for_within("Nhập lệnh & nhật ký thủ công", WAIT).expect("the form opens");
     app.press("role:button[Huỷ]").expect("cancels");
-    app.wait_for("Chưa có lệnh nào").expect("back on the list");
+    app.wait_for_within("Chưa có lệnh nào", WAIT).expect("back on the list");
 }
 
 #[test]
@@ -539,7 +540,7 @@ fn the_plan_prompt_warns_when_the_planned_risk_breaks_the_accounts_rule() {
     // 300 of the balance before this trade (a little under 10,000) is about 3%, over the 1.5% the
     // account allows.
     app.type_text("label:Risk", "300").expect("the risk is typed");
-    app.wait_for(r"text:/^Risk 3\.\d% vượt quy tắc 1\.5% của tài khoản 52012345 · Demo\.$/")
+    app.wait_for_within(r"text:/^Risk 3\.\d% vượt quy tắc 1\.5% của tài khoản 52012345 · Demo\.$/", WAIT)
         .expect("the rule is warned about");
 
     // Within the rule the warning goes.
@@ -602,7 +603,7 @@ fn the_plan_prompt_shows_its_form_and_escape_or_the_close_button_close_it_writin
 
     open_plan_prompt(&mut app);
     for field in ["label:Lý do vào lệnh", "label:Giá vào", "label:Stop loss", "label:Take profit", "label:Risk"] {
-        app.wait_for(field).unwrap_or_else(|error| panic!("the form has {field}: {error}"));
+        app.wait_for_within(field, WAIT).unwrap_or_else(|error| panic!("the form has {field}: {error}"));
     }
     app.type_text("label:Lý do vào lệnh", "chưa lưu").expect("the reason is typed");
     // A press outside the panel must not throw the typing away.

@@ -13,10 +13,7 @@ use std::{
 
 use chrono::{Datelike, NaiveDate};
 use nsh_base::theme;
-use nsh_core::{
-    file_dialog::{FileFilter, SaveDialog},
-    prelude::*,
-};
+use nsh_core::prelude::*;
 use tradelens_core::{
     TradeKey,
     attachments::Source,
@@ -217,12 +214,12 @@ fn data_uri(png: &[u8]) -> String {
 pub(crate) fn export_pdf(report: MonthlyReport, privacy: Privacy, done: impl Fn(Result<String, String>) + 'static) {
     let name = format!("tradelens-{}-{}.pdf", t!("share.file.report"), report.month.format("%Y-%m"));
     spawn(async move {
-        let dialog = SaveDialog::new()
+        let dialog = file_dialog()
             .file_name(name)
             .filter(FileFilter::new(t!("share.pdf.filter"), ["pdf"]))
             .title(t!("share.pdf.title"))
             .button_label(t!("common.save"));
-        let path = match pick_save_path(dialog).await {
+        let path = match dialog.save_file().await {
             Ok(Some(path)) => path,
             Ok(None) => return,
             Err(error) => return done(Err(t!("share.error.dialog", error = error))),
@@ -330,12 +327,12 @@ fn save_picture(target: ShareTarget, state: State) -> impl Fn() + Clone + 'stati
         let stem = file_stem(&store.snapshot_now(), &target);
         state.note.set(None);
         spawn(async move {
-            let dialog = SaveDialog::new()
+            let dialog = file_dialog()
                 .file_name(format!("{stem}.png"))
                 .filter(FileFilter::new(t!("share.png.filter"), ["png"]))
                 .title(t!("share.png.title"))
                 .button_label(t!("common.save"));
-            let path = match pick_save_path(dialog).await {
+            let path = match dialog.save_file().await {
                 Ok(Some(path)) => path,
                 Ok(None) => return,
                 Err(error) => return state.fail(t!("share.error.dialog", error = error)),

@@ -16,7 +16,6 @@ use sha2::{Digest, Sha256};
 
 use crate::CloudError;
 use crate::http::{Http, Request, query, unix_now};
-use crate::token_store::TokenStore;
 
 /// Where the user signs in, and where the data goes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -64,14 +63,6 @@ impl Provider {
         match self {
             Self::Google => "https://openidconnect.googleapis.com/v1/userinfo",
             Self::Microsoft => "https://graph.microsoft.com/oidc/userinfo",
-        }
-    }
-
-    /// Where a token is revoked; Microsoft has no such endpoint for the v2 flow.
-    pub fn revoke_url(self) -> Option<&'static str> {
-        match self {
-            Self::Google => Some("https://oauth2.googleapis.com/revoke"),
-            Self::Microsoft => None,
         }
     }
 
@@ -144,7 +135,6 @@ pub struct Endpoints {
     pub authorize: String,
     pub token: String,
     pub userinfo: String,
-    pub revoke: Option<String>,
 }
 
 impl Endpoints {
@@ -154,7 +144,6 @@ impl Endpoints {
             authorize: provider.authorize_url().to_owned(),
             token: provider.token_url().to_owned(),
             userinfo: provider.userinfo_url().to_owned(),
-            revoke: provider.revoke_url().map(str::to_owned),
         }
     }
 }
@@ -371,8 +360,8 @@ pub fn sign_in(
         None,
     )?;
     if !grants_required_scope(client.provider, granted.as_deref()) {
-        // The tokens are useless to the app: do not keep them, and tell the provider.
-        revoke(client, &tokens);
+        // The tokens are useless to the app and are not kept. They are not revoked either: Google then ends
+        // the sessions of the trader's other machines too (see `TokenSource::sign_out`).
         return Err(CloudError::DriveNotGranted);
     }
     let identity = userinfo(&http, client, &tokens.access_token)?;
@@ -395,36 +384,6 @@ pub fn refresh(client: &ClientConfig, tokens: &Tokens) -> crate::Result<Tokens> 
         &[("grant_type", "refresh_token"), ("refresh_token", refresh_token)],
         Some(refresh_token),
     )
-}
-
-/// Revokes the tokens with the provider (where it can be done) and forgets them. The tokens are
-/// forgotten even when the provider cannot be reached.
-///
-/// # Errors
-///
-/// [`CloudError::Store`] when the stored tokens cannot be removed.
-pub fn sign_out(client: &ClientConfig, store: &dyn TokenStore) -> crate::Result<()> {
-    let provider = client.provider;
-    match store.load(provider) {
-        Ok(Some(tokens)) => revoke(client, &tokens),
-        Ok(None) => {}
-        Err(e) => log::warn!("không đọc được token để thu hồi: {e}"),
-    }
-    store.clear(provider)
-}
-
-/// Best effort: a failure is logged, never returned, because signing out must always work.
-fn revoke(client: &ClientConfig, tokens: &Tokens) {
-    let Some(url) = &client.endpoints.revoke else { return };
-    let token = tokens.refresh_token.as_deref().unwrap_or(&tokens.access_token);
-    if token.is_empty() {
-        return;
-    }
-    match Http::default().send(&Request::post(url).form(&[("token", token)])) {
-        Ok(response) if response.is_success() => {}
-        Ok(response) => log::warn!("thu hồi token bị từ chối: {}", response.status),
-        Err(e) => log::warn!("không thu hồi được token: {e}"),
-    }
 }
 
 // --- the token endpoint ------------------------------------------------------------

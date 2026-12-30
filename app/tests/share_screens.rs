@@ -107,12 +107,12 @@ fn open_trade(app: &mut Headless, symbol: &str) {
     app.press("role:button[Lệnh]").expect("the trades row is a button");
     app.wait_for_within(&format!("role:button[Mở nhật ký lệnh {symbol}]"), WAIT).expect("the trades load");
     app.press(&format!("role:button[Mở nhật ký lệnh {symbol}]")).expect("the trade opens");
-    app.wait_for("Nhật ký lệnh").expect("the trade's page shows");
+    app.wait_for_within("Nhật ký lệnh", WAIT).expect("the trade's page shows");
 }
 
 fn open_review_month(app: &mut Headless) {
     app.press("role:button[Tổng kết & xem lại]").expect("the review row is a button");
-    app.wait_for("Câu hỏi tổng kết").expect("the review opens");
+    app.wait_for_within("Câu hỏi tổng kết", WAIT).expect("the review opens");
     app.press("role:button[Kỳ: Tháng]").expect("the month tab");
 }
 
@@ -136,12 +136,12 @@ fn a_trade_is_shared_as_a_picture_that_follows_the_privacy_choice() {
     let mut app = fixture.start();
     open_trade(&mut app, "EURUSD");
     app.press("role:button[Chia sẻ]").expect("a closed trade has a share button");
-    app.wait_for("Chia sẻ kết quả").expect("the dialog opens");
-    app.wait_for("label:Xem trước thẻ chia sẻ").expect("the card is drawn and shown");
+    app.wait_for_within("Chia sẻ kết quả", WAIT).expect("the dialog opens");
+    app.wait_for_within("label:Xem trước thẻ chia sẻ", WAIT).expect("the card is drawn and shown");
 
     let out = tempfile::tempdir().expect("a temp dir");
     let only_r = out.path().join("only-r.png");
-    app.on_pick_save_path(Some(only_r.clone())).expect("answers the save dialog");
+    app.on_save_dialog(Some(only_r.clone())).expect("answers the save dialog");
     app.press("role:button[Lưu ảnh]").expect("the save button");
     let first = wait_for_file(&only_r);
     assert_eq!(&first[..8], b"\x89PNG\r\n\x1a\n", "a PNG is saved");
@@ -149,7 +149,7 @@ fn a_trade_is_shared_as_a_picture_that_follows_the_privacy_choice() {
 
     app.press("role:button[Quyền riêng tư: Hiện tiền]").expect("the privacy choice");
     let with_money = out.path().join("money.png");
-    app.on_pick_save_path(Some(with_money.clone())).expect("answers the next save dialog");
+    app.on_save_dialog(Some(with_money.clone())).expect("answers the next save dialog");
     // The picture is drawn again off the UI thread: save until the one with money is the saved one.
     let started = std::time::Instant::now();
     loop {
@@ -178,12 +178,12 @@ fn escape_or_a_press_outside_closes_the_share_dialog_and_it_opens_again() {
     let mut app = fixture.start();
     open_trade(&mut app, "EURUSD");
     app.press("role:button[Chia sẻ]").expect("a closed trade has a share button");
-    app.wait_for("Chia sẻ kết quả").expect("the dialog opens");
+    app.wait_for_within("Chia sẻ kết quả", WAIT).expect("the dialog opens");
     app.press_key("escape").expect("Escape");
     app.wait_for_gone("Chia sẻ kết quả", WAIT).expect("Escape closes it");
 
     app.press("role:button[Chia sẻ]").expect("the share button works again");
-    app.wait_for("Chia sẻ kết quả").expect("the dialog opens again");
+    app.wait_for_within("Chia sẻ kết quả", WAIT).expect("the dialog opens again");
     let corner = nsh_core::Point { x: nsh_core::Points(4.0), y: nsh_core::Points(4.0) };
     app.press_at("label:Đóng hộp thoại", corner).expect("a press on the scrim");
     app.wait_for_gone("Chia sẻ kết quả", WAIT).expect("a press outside closes it");
@@ -214,13 +214,13 @@ fn the_months_card_and_pdf_come_from_the_review() {
     let mut app = fixture.start();
     open_review_month(&mut app);
     app.press("role:button[Chia sẻ]").expect("the review has a share button");
-    app.wait_for("label:Xem trước thẻ chia sẻ").expect("the month's card is drawn");
+    app.wait_for_within("label:Xem trước thẻ chia sẻ", WAIT).expect("the month's card is drawn");
     shows_text_containing(&mut app, "the dialog links to the month report", "Xuất báo cáo PDF tháng");
 
     let out = tempfile::tempdir().expect("a temp dir");
     let pdf = out.path().join("thang.pdf");
     let link = format!("role:button[Xuất báo cáo PDF tháng {} →]", chrono::Local::now().format("%m"));
-    app.on_pick_save_path(Some(pdf.clone())).expect("answers the save dialog");
+    app.on_save_dialog(Some(pdf.clone())).expect("answers the save dialog");
     let started = std::time::Instant::now();
     while !pdf.exists() {
         // The month's extra rows are read first: pressing before they arrive only says so.
@@ -238,12 +238,12 @@ fn the_review_exports_the_month_as_pdf_at_the_chosen_level() {
     seed(&mut fixture.db());
     let mut app = fixture.start();
     open_review_month(&mut app);
-    app.wait_for("Báo cáo tháng").expect("the month tab has the report card");
+    app.wait_for_within("Báo cáo tháng", WAIT).expect("the month tab has the report card");
     app.press("role:button[Mức hiển thị của PDF: Ẩn số]").expect("the PDF's privacy choice");
 
     let out = tempfile::tempdir().expect("a temp dir");
     let pdf = out.path().join("bao-cao.pdf");
-    app.on_pick_save_path(Some(pdf.clone())).expect("answers the save dialog");
+    app.on_save_dialog(Some(pdf.clone())).expect("answers the save dialog");
     let started = std::time::Instant::now();
     while !pdf.exists() {
         app.press("role:button[Xuất PDF tháng]").expect("the export button");
@@ -262,7 +262,7 @@ fn the_ai_summary_says_the_assistant_is_off_and_where_to_turn_it_on() {
     let fixture = Fixture::new();
     let mut app = fixture.start();
     app.press("role:button[Tổng kết & xem lại]").expect("the review row is a button");
-    app.wait_for("Tóm tắt kỳ bằng AI").expect("the AI card shows");
+    app.wait_for_within("Tóm tắt kỳ bằng AI", WAIT).expect("the AI card shows");
     app.wait_for_within("Trợ lý AI đang tắt", WAIT).expect("it is off until the trader turns it on");
     assert!(!app.screen().shows("Tạo tóm tắt"), "nothing can be sent while it is off");
     app.press("role:button[Mở Cài đặt]").expect("the way to turn it on");

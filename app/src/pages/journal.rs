@@ -745,6 +745,11 @@ fn trades_card(data: Reading<DayData>) -> impl IntoElement {
     let currency = move || data.value().map_or_default(|d| d.currency.clone());
     let net = move || data.value().and_then(|d| d.closed_result());
     let count = move || data.value().map_or(0, |d| d.trades.len());
+    // What the list shows, compared with the last: a read that changed nothing keeps the rows, and the
+    // press on one.
+    let listed = computed(move || {
+        data.value().map(|d| (d.trades.clone(), MoneyColumn::from(d.has_money_column()), d.day_violations.clone()))
+    });
     card(
         t!("journal.trades"),
         view()
@@ -774,21 +779,20 @@ fn trades_card(data: Reading<DayData>) -> impl IntoElement {
                     ),
             )
             .child(dynamic(move || {
-                let Some(read) = data.value() else {
+                let Some((trades, column, broken)) = listed.get() else {
                     return text(t!("common.loading"))
                         .text_sm()
                         .text_color(move || theme().muted_foreground)
                         .into_element();
                 };
                 untracked(|| {
-                    if read.trades.is_empty() {
+                    if trades.is_empty() {
                         return empty_state(t!("journal.no_trades"), t!("journal.no_trades_hint")).into_element();
                     }
-                    let column = MoneyColumn::from(read.has_money_column());
                     view()
-                        .children(read.trades.iter().map(move |trade| trade_row(trade, column)))
+                        .children(trades.iter().map(move |trade| trade_row(trade, column)))
                         .children(
-                            read.day_violations.iter().map(|line| {
+                            broken.iter().map(|line| {
                                 text(t!("journal.violation", line = line)).pt_2().text_xs().text_color(loss)
                             }),
                         )

@@ -132,9 +132,9 @@ fn the_trades_page_lists_the_trades_of_the_database() {
     let mut app = fixture.start();
     open_trades(&mut app);
     for symbol in ["EURUSD", "XAUUSD", "GBPJPY"] {
-        app.wait_for(&trade_button(symbol)).expect("each trade has a row");
+        app.wait_for_within(&trade_button(symbol), WAIT).expect("each trade has a row");
     }
-    app.wait_for("Hiển thị 3 / 3 lệnh").expect("the footer counts the trades");
+    app.wait_for_within("Hiển thị 3 / 3 lệnh", WAIT).expect("the footer counts the trades");
     assert!(app.screen().shows("+$100.00"), "a gain shows with its sign");
     assert!(app.screen().shows("\u{2212}$40.00"), "a loss shows with its sign");
 }
@@ -144,7 +144,7 @@ fn an_empty_database_says_so() {
     let fixture = Fixture::new();
     let mut app = fixture.start();
     open_trades(&mut app);
-    app.wait_for("Chưa có lệnh nào").expect("the empty state shows");
+    app.wait_for_within("Chưa có lệnh nào", WAIT).expect("the empty state shows");
 }
 
 #[test]
@@ -153,19 +153,19 @@ fn filtering_narrows_the_list_and_clearing_brings_it_back() {
     seed(&mut fixture.db());
     let mut app = fixture.start();
     open_trades(&mut app);
-    app.wait_for(&trade_button("GBPJPY")).expect("the rows load");
+    app.wait_for_within(&trade_button("GBPJPY"), WAIT).expect("the rows load");
 
     app.type_text("label:Tìm lệnh", "xau").expect("the search box takes text");
     app.wait_for_gone(&trade_button("GBPJPY"), WAIT).expect("GBPJPY is filtered out");
-    app.wait_for("Hiển thị 1 / 3 lệnh").expect("the footer follows the filter");
-    app.wait_for(&trade_button("XAUUSD")).expect("XAUUSD stays");
+    app.wait_for_within("Hiển thị 1 / 3 lệnh", WAIT).expect("the footer follows the filter");
+    app.wait_for_within(&trade_button("XAUUSD"), WAIT).expect("XAUUSD stays");
 
     app.press("role:button[Xoá lọc]").expect("a filter can be cleared");
-    app.wait_for(&trade_button("GBPJPY")).expect("the list is whole again");
+    app.wait_for_within(&trade_button("GBPJPY"), WAIT).expect("the list is whole again");
 
     app.press("role:button[Kết quả: Thua]").expect("the outcome switch is a button");
-    app.wait_for("Hiển thị 1 / 3 lệnh").expect("only the loser is left");
-    app.wait_for(&trade_button("XAUUSD")).expect("the loser is XAUUSD");
+    app.wait_for_within("Hiển thị 1 / 3 lệnh", WAIT).expect("only the loser is left");
+    app.wait_for_within(&trade_button("XAUUSD"), WAIT).expect("the loser is XAUUSD");
 }
 
 #[test]
@@ -176,10 +176,10 @@ fn a_filter_that_matches_nothing_says_so_in_the_ink_of_the_dark_theme() {
     fixture.db().set_setting("appearance", "dark").expect("the appearance is stored");
     let mut app = fixture.start();
     open_trades(&mut app);
-    app.wait_for(&trade_button("GBPJPY")).expect("the rows load");
+    app.wait_for_within(&trade_button("GBPJPY"), WAIT).expect("the rows load");
 
     app.type_text("label:Tìm lệnh", "nothing-like-this").expect("the search box takes text");
-    app.wait_for(TITLE).expect("the table says nothing matches");
+    app.wait_for_within(TITLE, WAIT).expect("the table says nothing matches");
 
     // On the dark theme the title came out near black on the real app. Headless resolves the
     // inherited ink right even without the fix, so this guards the colour, not the regression.
@@ -200,15 +200,15 @@ fn a_trades_journal_is_written_and_saved() {
     open_trades(&mut app);
     app.wait_for_within(&trade_button("XAUUSD"), WAIT).expect("the trades load");
     app.press(&trade_button("XAUUSD")).expect("a trade opens");
-    app.wait_for("Nhật ký lệnh").expect("the journal card shows");
-    app.wait_for("Deal của lệnh").expect("the trade's deals show");
+    app.wait_for_within("Nhật ký lệnh", WAIT).expect("the journal card shows");
+    app.wait_for_within("Deal của lệnh", WAIT).expect("the trade's deals show");
 
     app.type_text("label:Setup", "Breakout phiên Á").expect("the setup is typed");
     common::toggle_on(&mut app, "role:button[Tag: Tin tức]");
     common::toggle_on(&mut app, "role:button[Lỗi: Vào sớm]");
     app.press("role:button[Điểm thực thi: 4 sao]").expect("a grade is given");
     app.type_text("label:Ghi chú", "Vào sớm vì sợ lỡ").expect("notes are typed");
-    app.wait_for("Có thay đổi chưa lưu").expect("the page notices the edits");
+    app.wait_for_within("Có thay đổi chưa lưu", WAIT).expect("the page notices the edits");
 
     app.press("role:button[Lưu]").expect("the save button works");
     let db = fixture.db();
@@ -220,12 +220,12 @@ fn a_trades_journal_is_written_and_saved() {
     assert_eq!(entry.mistakes, ["early_entry"]);
     assert_eq!(entry.rating, 4);
     assert_eq!(entry.notes, "Vào sớm vì sợ lỡ");
-    app.wait_for("Đã lưu").expect("the page says it is saved");
+    app.wait_for_within("Đã lưu", WAIT).expect("the page says it is saved");
 
     // Back on the list the trade reads as journalled.
     app.press("role:button[‹ Lệnh]").expect("back to the list");
-    app.wait_for("Đã ghi").expect("the journal column follows the saved entry");
-    app.wait_for("Breakout phiên Á").expect("the setup shows in the table");
+    app.wait_for_within("Đã ghi", WAIT).expect("the journal column follows the saved entry");
+    app.wait_for_within("Breakout phiên Á", WAIT).expect("the setup shows in the table");
 }
 
 #[test]
@@ -236,10 +236,10 @@ fn leaving_a_trade_with_edits_saves_them() {
     open_trades(&mut app);
     app.wait_for_within(&trade_button("GBPJPY"), WAIT).expect("the trades load");
     app.press(&trade_button("GBPJPY")).expect("a trade opens");
-    app.wait_for("Nhật ký lệnh").expect("the journal card shows");
+    app.wait_for_within("Nhật ký lệnh", WAIT).expect("the journal card shows");
     app.type_text("label:Ghi chú", "chốt đúng kế hoạch").expect("notes are typed");
     app.press("role:button[‹ Lệnh]").expect("back to the list");
-    app.wait_for("Hiển thị 3 / 3 lệnh").expect("the list is back");
+    app.wait_for_within("Hiển thị 3 / 3 lệnh", WAIT).expect("the list is back");
 
     let db = fixture.db();
     let key = key_of(&db, 3);
@@ -253,12 +253,12 @@ fn the_overview_shows_the_figures_and_the_latest_trades() {
     let fixture = Fixture::new();
     seed(&mut fixture.db());
     let mut app = fixture.start();
-    app.wait_for("+$80.00").expect("net profit is shown with its sign");
-    app.wait_for("66.7%").expect("the win rate counts two of three");
-    app.wait_for("3.00").expect("the profit factor is 120 over 40");
-    app.wait_for("2 thắng · 1 thua").expect("the tile's note counts wins and losses");
-    app.wait_for("Lệnh gần đây").expect("the latest trades card shows");
-    app.wait_for(&trade_button("GBPJPY")).expect("the latest trade is listed");
+    app.wait_for_within("+$80.00", WAIT).expect("net profit is shown with its sign");
+    app.wait_for_within("66.7%", WAIT).expect("the win rate counts two of three");
+    app.wait_for_within("3.00", WAIT).expect("the profit factor is 120 over 40");
+    app.wait_for_within("2 thắng · 1 thua", WAIT).expect("the tile's note counts wins and losses");
+    app.wait_for_within("Lệnh gần đây", WAIT).expect("the latest trades card shows");
+    app.wait_for_within(&trade_button("GBPJPY"), WAIT).expect("the latest trade is listed");
 }
 
 #[test]
@@ -267,9 +267,9 @@ fn a_range_without_trades_says_the_curve_is_missing() {
     // A trade a year ago: outside every range but "Tất cả".
     fixture.db().upsert_batch(&batch(closed_trade(1, "EURUSD", 400, 50.0)), "test").expect("stored");
     let mut app = fixture.start();
-    app.wait_for("Chưa có đủ lệnh đóng để vẽ đường số dư").expect("the 30 day curve is empty");
+    app.wait_for_within("Chưa có đủ lệnh đóng để vẽ đường số dư", WAIT).expect("the 30 day curve is empty");
     app.press("role:button[Khoảng thời gian: Tất cả]").expect("the range switch is a button");
-    app.wait_for("+$50.00").expect("the whole history counts the old trade");
+    app.wait_for_within("+$50.00", WAIT).expect("the whole history counts the old trade");
 }
 
 #[test]
@@ -278,7 +278,7 @@ fn a_trade_stored_elsewhere_appears_after_a_revision_bump() {
     seed(&mut fixture.db());
     let mut app = fixture.start();
     open_trades(&mut app);
-    app.wait_for("Hiển thị 3 / 3 lệnh").expect("the trades load");
+    app.wait_for_within("Hiển thị 3 / 3 lệnh", WAIT).expect("the trades load");
 
     // Another connection writes, as an import does, then the revision moves. The store looks at the
     // revision every 400 ms (`store::POLL`), so the page follows well inside the 5 seconds the
@@ -286,5 +286,5 @@ fn a_trade_stored_elsewhere_appears_after_a_revision_bump() {
     fixture.db().upsert_batch(&batch(closed_trade(4, "USDJPY", 0, 15.0)), "test").expect("stored");
     nsh_app_tradelens::data_changed();
     app.wait_for_within(&trade_button("USDJPY"), WAIT).expect("the new trade appears");
-    app.wait_for("Hiển thị 4 / 4 lệnh").expect("the footer counts it");
+    app.wait_for_within("Hiển thị 4 / 4 lệnh", WAIT).expect("the footer counts it");
 }

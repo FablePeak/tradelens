@@ -697,7 +697,8 @@ pub(crate) fn add_field(
     )
 }
 
-/// The input of a text field, before its frame.
+/// The input of a text field, before its frame. The system does not correct what is typed in it: since NSH
+/// 0.11 Windows does by default, and it would rewrite symbols, the names of setups and Vietnamese words.
 fn text_input(
     label: SharedString,
     placeholder: impl Into<SharedString>,
@@ -705,6 +706,7 @@ fn text_input(
 ) -> Input {
     input()
         .flex_1()
+        .auto_correct(false)
         .label(label)
         .text_sm()
         .text_color(move || theme().foreground)
@@ -755,6 +757,7 @@ pub(crate) fn textarea(
         .child(
             input()
                 .multiline(true)
+                .auto_correct(false)
                 .min_h(px(least))
                 .max_h(px(least.max(LINE_HEIGHT * TEXTAREA_MAX_LINES)))
                 .label(label)

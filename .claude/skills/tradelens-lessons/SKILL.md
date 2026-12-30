@@ -185,6 +185,13 @@ an item in the same shape: **Rule**, **Why** (the bug), **Check**.
   `the_trades_page_shows_every_column_and_every_large_figure_whole` (`app/tests/layout_in_both_languages.rs`); on the real app,
   trades of six figures with a suffixed symbol at 1280.
 
+### 1.26 An input turns the system's corrections off
+- **Rule:** every `input()` gets `.auto_correct(false)`; use the builders of `ui/controls.rs`, which do.
+- **Why:** NSH 0.11 made Windows correct misspelled words in every input by default. In this app that is symbols, names of setups and
+  Vietnamese, which the system's dictionary would rewrite. Found in the release notes when moving to 0.11.1: read "Breaking changes" of a
+  new NSH for defaults that change, the compiler does not report them.
+- **Check:** `no_input_lets_the_system_correct_what_is_typed` (`app/tests/no_native_dialog.rs`).
+
 ## 2. Typing lost when data is read again
 
 - **Rule:**
@@ -220,6 +227,11 @@ an item in the same shape: **Rule**, **Why** (the bug), **Check**.
   `the_review_queue_lists_the_trades_that_need_a_look` failed on a loaded gate (the tests of one binary share the revision, so another
   test's write makes this page read again). Check: `reading_the_data_again_leaves_the_buttons_of_the_review_queue_in_place`
   (`app/tests/review_screens.rs`) compares the button's node id before and after a read.
+- **Also:** `dynamic(move || { let all = data.value(); untracked(|| …) })` is the same bug in a page's own `Reading`: `untracked` keeps
+  what the block reads inside from waking it, not the read on its first line. Put a `computed` of exactly what the block shows between
+  the two. Why: the violations of Tài khoản & kỷ luật, the trades of Nhật ký ngày and the discipline card of Tổng quan made their
+  buttons again at each read; a slow Intel runner lost the press on a violation, as a trader does while a sync or MT5 writes. Check: the
+  `reading_the_data_again_leaves_…` tests of `app/tests/discipline.rs`.
 
 ### 2.5 A default taken from the data follows the data until the trader picks
 - **Rule:** a form's default that comes from the snapshot (the account a new trade goes to) is a `computed` over `store.snapshot()`, and an `effect` sets the field to it while the trader has not chosen; the field's own `on_change` marks it chosen. Never read it once from `snapshot_now()` while the page is built: the page can be built before the first read.
@@ -234,7 +246,7 @@ an item in the same shape: **Rule**, **Why** (the bug), **Check**.
 ## 3. Headless tests
 
 - **Waiting:**
-  - nsh-testing's `wait_for` has a fixed 5 s. Anything shown after a database read is waited for with `wait_for_within(sel, WAIT)` (`WAIT` = 30 s, in `tests/support`).
+  - nsh-testing's `wait_for` has a fixed 5 s, so the screen tests never use it: `wait_for_within(sel, WAIT)` (`WAIT` = 30 s, in `tests/support`). Why: 300 were left, and the two that wait for the share card to be drawn failed on an Intel Mac runner. Check: `rg -n "\.wait_for\(" app/tests` prints nothing.
   - Conditions outside the app (database, files) are waited for with `wait_until`.
   - Never with `app.wait_until(.., |_| file_or_db_check)`: nsh-testing looks at its predicate again only when the screen changes. A file going is no change on screen, so it looked once (before the removal) and waited out its 30 s. In a test of `app/src`, loop on the condition with `app.wait(100 ms)` between looks. Why: `a_terminal_forgotten_while_it_was_made_ready_is_removed_once_ready` failed on the v0.3.3 release runner and the local gate whenever the removal ended after the one look; a retry in the app (below) could not help.
   - Never `sleep` for a guessed time.
@@ -281,6 +293,14 @@ an item in the same shape: **Rule**, **Why** (the bug), **Check**.
 - **Rule:** a hand-made listener (the OAuth redirect in `crates/cloud/src/auth.rs`) reads until the blank line (`\r\n\r\n`), with the total time and size bounded, before it replies. After writing it calls `shutdown(Shutdown::Write)` and drains the input for a moment before the stream is dropped. Never reply after reading only the request line.
 - **Why:** closing a socket that still holds unread input makes the OS send RST instead of FIN. On macOS CI the reset beat the reply, so the client got `ConnectionReset` on its first request and the sign-in test timed out; a real browser could likewise miss the "Đăng nhập thành công" page.
 - **Check:** the test client sends the request line, pauses, sends the headers, pauses, and only then reads the reply (`visit` in `crates/cloud/tests/cloud/auth.rs`). Reverting the fix makes it fail every time, on Windows too.
+
+### 3.2 Signing out of a drive stays on this machine
+- **Rule:** `TokenSource::sign_out` clears the store and calls nobody. Never call Google's `/revoke`, nor when a sign-in is refused for
+  a missing scope: it ends the whole grant of the account (Google: revocation invalidates the tokens "for all clients" of the project).
+- **Why:** "Đăng xuất" on one machine revoked its token, which by Google's documentation signs the trader's other machines out, while
+  the question on screen promised "chỉ ngừng sync trên máy này". Read in the code while testing with real accounts, not seen happening.
+- **Check:** `signing_out_of_one_machine_leaves_the_session_of_another_alone` (`crates/cloud/tests/cloud/auth.rs`). A test copy on the
+  real accounts: remove its own `TRADELENS_KEYRING` entries rather than trusting a sign-out of an older build.
 
 ## 4. `crates/core`: data and migrations
 
@@ -334,6 +354,12 @@ an item in the same shape: **Rule**, **Why** (the bug), **Check**.
   `an_averaged_entry_that_shows_as_the_planned_price_is_no_slippage` (`ui/plan_vs_actual.rs`).
 - **The legacy data folder** `%APPDATA%\default` is only copied (`core::legacy::adopt`), never modified or deleted.
 - **The user's private data** (Notion export, real database) is for local checks only. Never commit it, and never copy its content into fixtures or docs.
+
+- **What belongs to a device is said once, in `sync::is_device_local`,** and a restore drops all of it from the snapshot
+  (`Db::restored_as_new_device`) before this machine's own is written back. A new setting of the machine gets a prefix listed there.
+  Why: the restore wrote back only what the new machine had already set, so on a fresh one the old machine's auto sync, dark mode and
+  the AI's permissions came along; the MT5 accounts, listed apart in `mt5.rs`, even synced between machines. Check:
+  `a_restore_brings_none_of_the_old_devices_own_settings` (`crates/core/tests/sync.rs`).
 
 ## 5. Checking on the real app
 
@@ -398,6 +424,12 @@ The user is explicit: "kiểm tra = app thật" (check on the real app). Passing
 - **Before pushing to a PR,** check that it is still open: `gh pr view <n> --json state`. It may have been merged while you worked; then open a new PR instead of pushing to a merged branch.
 - **While waiting for CI to merge a PR,** don't push more commits to its branch. Commit locally and push to a new PR once it has merged.
 - **To merge,** use `gh pr merge --match-head-commit <sha>` so only the commit CI checked gets merged.
+- **The macOS jobs run on an Intel Mac (`macos-26-intel`).** Why: on 30/12/2026 GitHub had too few ARM Macs: jobs asking for
+  `macos-latest` waited 15 minutes and were cancelled with no log ("The job was not acquired by Runner"), twice, and `macos-26` got a
+  runner once and then queued too, while each of three Intel jobs started within seconds. The release still builds both architectures; the
+  tests run on Intel only. Check: a macOS job cancelled with no log is this, not the code; read its annotation
+  (`gh api repos/<repo>/check-runs/<job id>/annotations`). Try a label several times in a throwaway branch before trusting it: one quick
+  start proves nothing.
 - **Merge conflicts:**
   - For `Cargo.lock`, take ours, then run `cargo metadata` to regenerate it.
   - For `mod` lists or `shell.rs`, keep both sides.
@@ -515,6 +547,13 @@ The user is explicit: "kiểm tra = app thật" (check on the real app). Passing
   that what the trader has just told goes on the one already there. Why: on the real model, "con vàng bỏ lỡ hôm 21 thật ra anh có
   vô 0.1 lot, ăn tp rồi. chuyển qua lệnh giúp" first left the lot for the trader to type in, then asked when the target was hit.
   Check: with a real model, the same sentence on a trade already in the journal stores the lot without a question.
+
+## 11. A state the app can reach has a way out on screen
+- **Rule:** when two things can both be ready and one of them is in use (two drives signed in), the other one offers itself, and what
+  was shown about the first (last sync, devices) goes when the second is in use (`State::take` in `app/src/cloud.rs`).
+- **Why:** the drive in use was set only by signing in. With Google Drive and OneDrive both signed in, their cards had only
+  "Đăng xuất": the user had to sign out and in again to go back to the other drive.
+- **Check:** `the_drive_in_use_is_switched_between_two_that_are_signed_in` (`app/tests/cloud_screens.rs`).
 
 ## 9. The Stop hook checks the main checkout
 - The `Stop` hook runs `scripts/quality.sh` in `$CLAUDE_PROJECT_DIR`, the main checkout, not the worktree you work in. When another session has unfinished edits there, the hook fails on code that is not yours: check your own worktree with the same commands and leave the other session's files alone.

@@ -117,9 +117,9 @@ fn the_figures_of_the_symbol_table_are_whole_apart_and_under_their_titles_in_a_w
     let fixture = Fixture::new();
     seed_r_symbols(&mut fixture.db());
     let mut app = analysis_on(&fixture, 1700.0, "Symbol");
-    app.wait_for("XAUUSD").expect("the rows");
-    app.wait_for("text:/^\\+1\\.54R$/").expect("the averages");
-    app.wait_for("50+").expect("a profit factor made by one tiny loss is capped, not 55.00");
+    app.wait_for_within("XAUUSD", WAIT).expect("the rows");
+    app.wait_for_within("text:/^\\+1\\.54R$/", WAIT).expect("the averages");
+    app.wait_for_within("50+", WAIT).expect("a profit factor made by one tiny loss is capped, not 55.00");
     let nodes = app.screen().layout_nodes();
     let cut = assert_whole(&nodes, FIGURES) + assert_whole(&nodes, TITLES);
     assert!(cut >= 10, "the figures and titles were found: {cut}");
@@ -176,9 +176,9 @@ fn money_in_the_tables_fits_and_the_side_card_stays_beside_the_main_one_in_the_d
     // before the figures were given the room they need.
     for width in [1280.0_f32, 1500.0] {
         let mut app = analysis_on(&fixture, width, "Symbol");
-        app.wait_for("XAUUSD").expect("the rows");
-        app.wait_for("Chiều").expect("the side card");
-        app.wait_for("Buy").expect("the Buy row");
+        app.wait_for_within("XAUUSD", WAIT).expect("the rows");
+        app.wait_for_within("Chiều", WAIT).expect("the side card");
+        app.wait_for_within("Buy", WAIT).expect("the Buy row");
         let nodes = app.screen().layout_nodes();
         let money = ["+$11,219.27", "+$40.00", "+$11,259.27"];
         let checked = assert_whole(&nodes, &money) + assert_whole(&nodes, &["Net", "Lệnh", "Win", "PF", "R TB"]);
@@ -321,7 +321,7 @@ fn every_table_of_the_analysis_keeps_its_figures_whole_inside_its_card() {
         let mut app = analysis_on(&fixture, width, "Tổng hợp");
         for tab in ["Tổng hợp", "Symbol", "Thời gian", "Setup & tag", "Lỗi & cảm xúc"] {
             app.press(&format!("label:Phân tích: {tab}")).expect("the tab");
-            app.wait_for("Lệnh").expect("a table is there");
+            app.wait_for_within("Lệnh", WAIT).expect("a table is there");
             let nodes = app.screen().layout_nodes();
             let figures: Vec<&str> = nodes
                 .iter()
@@ -356,8 +356,8 @@ fn the_edit_form_fills_the_page_with_a_side_card_and_its_number_fields_have_room
     app.wait_for_within("Chi tiết lệnh", WAIT).expect("the page");
     app.press("role:button[Sửa lệnh]").expect("the edit button");
     app.wait_for_within("Thông tin lệnh", WAIT).expect("the form");
-    app.wait_for("Nhật ký & ảnh").expect("the side card says what the trade keeps");
-    app.wait_for("Nhật ký và ảnh sửa ở trang lệnh").expect("and where to edit it");
+    app.wait_for_within("Nhật ký & ảnh", WAIT).expect("the side card says what the trade keeps");
+    app.wait_for_within("Nhật ký và ảnh sửa ở trang lệnh", WAIT).expect("and where to edit it");
 
     let nodes = app.screen().layout_nodes();
     let main = texts_of(&nodes, &["Thông tin lệnh"]).first().copied().expect("the main card's title");
@@ -455,7 +455,7 @@ fn a_wrong_value_is_said_under_its_field_and_not_in_the_column_of_images() {
     app.clear("label:Khối lượng").expect("the lot clears");
     app.type_text("label:Khối lượng", "0.5").expect("a lot");
     app.wait_for_gone("text:/^Khối lượng phải là số/", WAIT).expect("the message goes when the field is edited");
-    app.wait_for("text:/^Giá vào phải là số/").expect("the others stay");
+    app.wait_for_within("text:/^Giá vào phải là số/", WAIT).expect("the others stay");
     assert_eq!(fixture.db().deals(None).expect("reads"), Vec::new(), "nothing is stored while a value is wrong");
 }
 

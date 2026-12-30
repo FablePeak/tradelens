@@ -520,6 +520,25 @@ fn a_snapshot_restores_as_a_new_device_that_catches_up_on_later_changes() {
 }
 
 #[test]
+fn a_restore_brings_none_of_the_old_devices_own_settings() {
+    let dir = tempfile::tempdir().expect("a temp dir");
+    let mut a = db();
+    let own = ["appearance", "ai.on", "cloud.auto_sync", "mt5.accounts"];
+    for key in own {
+        a.set_setting(key, "of the old device").expect("stored");
+    }
+    a.set_setting("time_display", "server").expect("stored");
+    assert_eq!(a.device_local_settings().expect("reads").len(), own.len(), "without the sync's bookkeeping");
+    let snapshot = dir.path().join("snapshot.db");
+    a.snapshot_to(&snapshot).expect("snapshot");
+
+    let mut r = Db::open(&snapshot).expect("opens");
+    r.restored_as_new_device("Memory").expect("restores");
+    assert_eq!(r.device_local_settings().expect("reads"), Vec::new(), "each device is set up on its own");
+    assert_eq!(r.setting("time_display").expect("reads").as_deref(), Some("server"), "a shared setting comes along");
+}
+
+#[test]
 fn a_change_that_cannot_be_stored_is_skipped_without_leaving_half_of_itself_or_stopping_the_rest() {
     let mut db = db();
     let id = account(&mut db);

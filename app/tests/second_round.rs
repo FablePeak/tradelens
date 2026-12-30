@@ -89,22 +89,22 @@ fn body_top(app: &Headless, first_text: &str) -> f32 {
 fn figures_are_drawn_in_the_monospaced_family_everywhere_they_show() {
     let (_fixture, mut app) = started(1400.0, 1300.0);
     all_time(&mut app);
-    app.wait_for("+1.4R").expect("the total R of the five trades");
+    app.wait_for_within("+1.4R", WAIT).expect("the total R of the five trades");
     // A KPI tile, the symbol bars and the recent trades table of the overview.
     assert_mono(&mut app, "+1.4R", "a KPI value");
-    app.wait_for("BTCUSD").expect("the recent trades");
+    app.wait_for_within("BTCUSD", WAIT).expect("the recent trades");
     assert_mono(&mut app, "+2.0R", "a figure of the trades table");
     assert_mono(&mut app, "−1.0R", "a loss of the trades table");
     // A day of the small calendar.
     assert!(app.screen().matches("label:Xem ngày 16/04 +1.0R").expect("a selector"), "the small month shows 16 April");
 
     open(&mut app, "Lịch P/L");
-    app.wait_for("Tháng 4, 2026").expect("the calendar opens on April");
-    app.wait_for("Kết quả tháng").expect("the month summary");
+    app.wait_for_within("Tháng 4, 2026", WAIT).expect("the calendar opens on April");
+    app.wait_for_within("Kết quả tháng", WAIT).expect("the month summary");
     assert_mono(&mut app, "+1.4R", "the month's result");
 
     open(&mut app, "Lệnh");
-    app.wait_for("BTCUSD").expect("the list");
+    app.wait_for_within("BTCUSD", WAIT).expect("the list");
     assert_mono(&mut app, "+2.0R", "the R column");
 }
 
@@ -113,11 +113,11 @@ fn each_page_opens_at_the_top_whatever_the_page_before_was_scrolled_to() {
     // A window too short for the pages, so that they scroll.
     let (_fixture, mut app) = started(1280.0, 680.0);
     open(&mut app, "Phân tích");
-    app.wait_for("Tổng hợp").expect("the analysis");
+    app.wait_for_within("Tổng hợp", WAIT).expect("the analysis");
     let top = body_top(&app, "Tổng hợp");
 
     open(&mut app, "Nguồn dữ liệu");
-    app.wait_for("Nhật ký import").expect("the data sources page");
+    app.wait_for_within("Nhật ký import", WAIT).expect("the data sources page");
     let scroll = app
         .screen()
         .layout_nodes()
@@ -128,7 +128,7 @@ fn each_page_opens_at_the_top_whatever_the_page_before_was_scrolled_to() {
     app.scroll(&format!("view:{}", scroll.id), nsh_core::prelude::px(300.0)).expect("the page scrolls down");
 
     open(&mut app, "Phân tích");
-    app.wait_for("Tổng hợp").expect("the analysis again");
+    app.wait_for_within("Tổng hợp", WAIT).expect("the analysis again");
     assert!(
         (body_top(&app, "Tổng hợp") - top).abs() < 0.5,
         "the analysis starts at the top, not scrolled by what the page before was"
@@ -153,7 +153,7 @@ fn a_trade_opened_from_a_scrolled_page_opens_at_its_top() {
     open(&mut app, "Lệnh");
     app.wait_for_within("role:button[Mở nhật ký lệnh BTCUSD]", WAIT).expect("the trades load");
     app.press("role:button[Mở nhật ký lệnh BTCUSD] >> nth=0").expect("a trade opens");
-    app.wait_for("Nhật ký Notion · BTCUSD").expect("the trade's page");
+    app.wait_for_within("Nhật ký Notion · BTCUSD", WAIT).expect("the trade's page");
     let top = body_top(&app, "Vào lệnh");
 
     // Scrolled down, the page goes back to the list and a trade is opened again from the overview.
@@ -161,11 +161,11 @@ fn a_trade_opened_from_a_scrolled_page_opens_at_its_top() {
     assert!((body_top(&app, "Vào lệnh") - top).abs() > 100.0, "the page did scroll");
     app.press("role:button[‹ Lệnh]").expect("back to the list");
     open(&mut app, "Tổng quan");
-    app.wait_for("Win rate").expect("the overview");
+    app.wait_for_within("Win rate", WAIT).expect("the overview");
     app.press("role:button[Khoảng thời gian: Tất cả]").expect("every date");
     app.wait_for_within("role:button[Mở nhật ký lệnh BTCUSD]", WAIT).expect("the trades load");
     app.press("role:button[Mở nhật ký lệnh BTCUSD] >> nth=0").expect("a trade of the recent list");
-    app.wait_for("Nhật ký Notion · BTCUSD").expect("the trade's page again");
+    app.wait_for_within("Nhật ký Notion · BTCUSD", WAIT).expect("the trade's page again");
     assert!((body_top(&app, "Vào lệnh") - top).abs() < 0.5, "a trade's page starts at its top");
 }
 
@@ -174,24 +174,24 @@ fn the_months_are_named_by_what_they_show_and_the_overview_shows_a_month_with_tr
     let (_fixture, mut app) = started(1400.0, 1300.0);
     // Today's month has no trade (the journal is from April 2026): the overview shows April, as the
     // calendar opens on it, and each day carries its figure.
-    app.wait_for("Tháng 4/2026").expect("the small month is titled by the month it shows");
+    app.wait_for_within("Tháng 4/2026", WAIT).expect("the small month is titled by the month it shows");
     assert!(app.screen().matches("label:Xem ngày 16/04 +1.0R").expect("a selector"), "16 April: two trades, +1.0R");
     assert!(app.screen().matches("label:Xem ngày 13/04 −0.2R").expect("a selector"), "13 April: one loss");
     shows_nothing_like(&app, "Tháng này");
 
     open(&mut app, "Lịch P/L");
-    app.wait_for("Kết quả tháng").expect("the month summary");
+    app.wait_for_within("Kết quả tháng", WAIT).expect("the month summary");
     shows_nothing_like(&app, "Tháng này");
     assert_eq!(count_of(&app, "Tháng 4, 2026"), 2, "the toolbar and the side card both name the month in view");
     app.press("role:button[Tháng trước]").expect("the month before");
-    app.wait_for("Không có lệnh đóng").ok();
+    app.wait_for_within("Không có lệnh đóng", WAIT).ok();
     assert_eq!(count_of(&app, "Tháng 3, 2026"), 2, "the side card follows the month in view");
 }
 
 #[test]
 fn the_overview_has_the_add_trade_button_and_teal_links() {
     let (_fixture, mut app) = started(1400.0, 1300.0);
-    app.wait_for("Thêm lệnh").expect("the header's primary button");
+    app.wait_for_within("Thêm lệnh", WAIT).expect("the header's primary button");
     let link = app.screen().span_style("text:Mở lịch").expect("the link's text");
     let teal = nsh_base::tokens_of(Some(include_str!("../theme.json"))).expect("theme.json").color("primary");
     let teal = teal.expect("the token");
@@ -201,50 +201,52 @@ fn the_overview_has_the_add_trade_button_and_teal_links() {
         link.color
     );
     app.press_key("ctrl+n").expect("the shortcut");
-    app.wait_for("Nhập lệnh & nhật ký thủ công").expect("Ctrl+N opens the manual entry from the overview");
+    app.wait_for_within("Nhập lệnh & nhật ký thủ công", WAIT).expect("Ctrl+N opens the manual entry from the overview");
 
     open(&mut app, "Tổng quan");
-    app.wait_for("Win rate").expect("the overview is back");
+    app.wait_for_within("Win rate", WAIT).expect("the overview is back");
     app.press("Thêm lệnh").expect("the button");
-    app.wait_for("Nhập lệnh & nhật ký thủ công").expect("the button does the same as Ctrl+N");
+    app.wait_for_within("Nhập lệnh & nhật ký thủ công", WAIT).expect("the button does the same as Ctrl+N");
 
     open(&mut app, "Tổng quan");
-    app.wait_for("Win rate").expect("the overview is back");
+    app.wait_for_within("Win rate", WAIT).expect("the overview is back");
     app.press("Xem tất cả").expect("the link to the trades");
-    app.wait_for("Gom từ các deal theo position; bấm một lệnh để mở nhật ký").expect("it goes to the list");
+    app.wait_for_within("Gom từ các deal theo position; bấm một lệnh để mở nhật ký", WAIT)
+        .expect("it goes to the list");
 }
 
 #[test]
 fn a_range_with_no_trade_shows_dashes_and_never_a_zero_amount() {
     let (_fixture, mut app) = started(1400.0, 1300.0);
     // 30N: the journal is from April.
-    app.wait_for("Chưa có lệnh đóng trong khoảng này").expect("the first tile says why it has nothing");
+    app.wait_for_within("Chưa có lệnh đóng trong khoảng này", WAIT).expect("the first tile says why it has nothing");
     shows_nothing_like(&app, "$0.00");
     shows_nothing_like(&app, "0 lệnh");
     shows_nothing_like(&app, "0 thắng");
     assert!(count_of(&app, "—") >= 5, "every tile is a dash: {:?}", app.screen().texts());
 
     open(&mut app, "Nhật ký ngày");
-    app.wait_for("Không có lệnh nào trong ngày").expect("today has no trade");
+    app.wait_for_within("Không có lệnh nào trong ngày", WAIT).expect("today has no trade");
     shows_nothing_like(&app, "$0.00");
     shows_nothing_like(&app, "0.0R");
-    app.wait_for("text:/^—$/").expect("the day's result is a dash");
+    app.wait_for_within("text:/^—$/", WAIT).expect("the day's result is a dash");
 }
 
 #[test]
 fn the_week_strip_and_the_day_list_agree_and_never_print_r_twice() {
     let (_fixture, mut app) = started(1400.0, 1300.0);
     open(&mut app, "Lịch P/L");
-    app.wait_for("Tháng 4, 2026").expect("April");
+    app.wait_for_within("Tháng 4, 2026", WAIT).expect("April");
     // The day panel: two trades, each with its R once (there is no money to put beside it).
     assert_eq!(count_of(&app, "+2.0R"), 1, "{:?}", app.screen().texts());
     assert_eq!(count_of(&app, "−1.0R"), 1, "{:?}", app.screen().texts());
     app.press("role:button[Mở nhật ký ngày]").expect("the link to the day");
-    app.wait_for("Lệnh trong ngày").expect("the day journal");
-    app.wait_for("2 lệnh · 1 thắng").expect("the day's trades");
+    app.wait_for_within("Lệnh trong ngày", WAIT).expect("the day journal");
+    app.wait_for_within("2 lệnh · 1 thắng", WAIT).expect("the day's trades");
     // The strip: Monday to Thursday of that week, in R as the calendar has them.
     for figure in ["−0.2R", "+0.6R", "+1.0R"] {
-        app.wait_for(&format!("text:{figure} >> nth=0")).unwrap_or_else(|e| panic!("{figure} in the strip: {e}"));
+        app.wait_for_within(&format!("text:{figure} >> nth=0"), WAIT)
+            .unwrap_or_else(|e| panic!("{figure} in the strip: {e}"));
     }
     // The list of the day: each trade's R once, and no money column to repeat it.
     assert_eq!(count_of(&app, "+2.0R"), 1, "a trade in R prints its R once: {:?}", app.screen().texts());
@@ -256,7 +258,7 @@ fn the_week_strip_and_the_day_list_agree_and_never_print_r_twice() {
 fn a_trade_of_the_journal_has_no_time_no_source_key_and_no_ea_screenshots() {
     let (_fixture, mut app) = started(1400.0, 1300.0);
     all_time(&mut app);
-    app.wait_for("BTCUSD").expect("the recent trades");
+    app.wait_for_within("BTCUSD", WAIT).expect("the recent trades");
     shows_nothing_like(&app, "00:00");
     assert!(
         app.screen().texts().iter().any(|t| t.trim() == "16/04"),
@@ -266,7 +268,7 @@ fn a_trade_of_the_journal_has_no_time_no_source_key_and_no_ea_screenshots() {
     open(&mut app, "Lệnh");
     app.wait_for_within("role:button[Mở nhật ký lệnh BTCUSD]", WAIT).expect("the trades load");
     app.press("role:button[Mở nhật ký lệnh BTCUSD] >> nth=0").expect("a trade opens");
-    app.wait_for("Nhật ký Notion · BTCUSD").expect("the breadcrumb names the account, not its key");
+    app.wait_for_within("Nhật ký Notion · BTCUSD", WAIT).expect("the breadcrumb names the account, not its key");
     shows_nothing_like(&app, "(notion)");
     shows_nothing_like(&app, "tự chụp");
     shows_nothing_like(&app, "Tự chụp");
@@ -277,7 +279,7 @@ fn the_heatmap_legend_goes_with_the_grid() {
     let (_fixture, mut app) = started(1400.0, 1300.0);
     open(&mut app, "Phân tích");
     all_time(&mut app);
-    app.wait_for("Dữ liệu không có giờ vào lệnh").expect("every trade lacks an hour: an empty state");
+    app.wait_for_within("Dữ liệu không có giờ vào lệnh", WAIT).expect("every trade lacks an hour: an empty state");
     shows_nothing_like(&app, "Đậm hơn");
 }
 
@@ -285,7 +287,7 @@ fn the_heatmap_legend_goes_with_the_grid() {
 fn a_button_that_is_switched_off_is_muted_not_just_a_little_dimmer() {
     let (_fixture, mut app) = started(1400.0, 1300.0);
     open(&mut app, "Đăng nhập & sync");
-    app.wait_for("Sync ngay").expect("the cloud page");
+    app.wait_for_within("Sync ngay", WAIT).expect("the cloud page");
     assert_eq!(app.screen().enabled("role:button[Sync ngay]"), Ok(false), "nobody is signed in");
     let ink = app.screen().span_style("text:Sync ngay >> nth=0").expect("the label").color;
     let tokens = nsh_base::tokens_of(Some(include_str!("../theme.json"))).expect("theme.json");

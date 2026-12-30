@@ -19,6 +19,9 @@ cloud.microsoft.sign_in:
 cloud.in_use:
   vi: "Đang dùng"
   en: "In use"
+cloud.use_drive:
+  vi: "Dùng drive này"
+  en: "Use this drive"
 cloud.sign_out:
   vi: "Đăng xuất"
   en: "Sign out"

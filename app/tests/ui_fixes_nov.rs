@@ -121,11 +121,11 @@ fn a_symbol_of_the_overview_opens_the_trades_of_that_symbol() {
     let fixture = Fixture::new();
     seed_recent(&mut fixture.db());
     let mut app = fixture.start(1280.0, 1000.0, |_| {});
-    app.wait_for("Theo symbol").expect("the symbol card shows");
+    app.wait_for_within("Theo symbol", WAIT).expect("the symbol card shows");
     app.wait_for_within("role:button[Xem lệnh EURUSD +$100.00]", WAIT).expect("a symbol's row is a button");
     app.press("role:button[Xem lệnh EURUSD +$100.00]").expect("the symbol is pressed");
     app.wait_for_within("Hiển thị 1 / 3 lệnh", WAIT).expect("the trades page lists that symbol's trade alone");
-    app.wait_for(&trade_button("EURUSD")).expect("the symbol's trade is listed");
+    app.wait_for_within(&trade_button("EURUSD"), WAIT).expect("the symbol's trade is listed");
     assert!(app.screen().count(&trade_button("XAUUSD")) == Ok(0), "XAUUSD is filtered out");
     assert!(app.screen().count(&trade_button("GBPJPY")) == Ok(0), "GBPJPY is filtered out");
 }
@@ -139,9 +139,9 @@ fn the_calendars_month_title_picks_a_day_from_a_date_picker() {
     app.wait_for_within("Thứ 4, 11/03", WAIT).expect("the calendar opens on the latest day with trades");
     // Another month is shown, so that the pick has to bring March back.
     app.press("role:button[Tháng sau]").expect("the next month button");
-    app.wait_for("Tháng 4, 2026").expect("April is shown");
+    app.wait_for_within("Tháng 4, 2026", WAIT).expect("April is shown");
     app.press("label:Chọn ngày").expect("the month's title opens the date picker");
-    app.wait_for("CN").expect("the picker shows its weekdays");
+    app.wait_for_within("CN", WAIT).expect("the picker shows its weekdays");
     app.press("role:button[2026-03-10]").expect("a day of the picker");
     app.wait_for_within("Tháng 3, 2026", WAIT).expect("the picked day's month is shown");
     app.wait_for_within("Thứ 3, 10/03", WAIT).expect("and the picked day is selected");

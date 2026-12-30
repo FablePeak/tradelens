@@ -120,35 +120,36 @@ fn the_calendar_shows_a_days_result_and_moves_between_months() {
     let mut app = fixture.start();
     app.press("role:button[Lịch P/L]").expect("the calendar row is a button");
     // The current month has no trades: the calendar opens on the latest month that has some.
-    app.wait_for("Tháng 3, 2026").expect("it opens on March, the month of the latest trades");
-    app.wait_for("Thứ 4, 11/03").expect("with the latest day of trades picked");
+    app.wait_for_within("Tháng 3, 2026", WAIT).expect("it opens on March, the month of the latest trades");
+    app.wait_for_within("Thứ 4, 11/03", WAIT).expect("with the latest day of trades picked");
     // "Hôm nay" still goes to today's month, and back to March by the buttons.
     let now = chrono::Local::now();
     app.press("role:button[Hôm nay]").expect("the today button");
-    app.wait_for(&format!("Tháng {}, {}", now.month(), now.year())).expect("it jumps to the current month");
+    app.wait_for_within(&format!("Tháng {}, {}", now.month(), now.year()), WAIT)
+        .expect("it jumps to the current month");
     let back = (now.year() - 2026) * 12 + i32::try_from(now.month()).expect("a month fits") - 3;
     for _ in 0..back {
         app.press("role:button[Tháng trước]").expect("the previous month button");
     }
-    app.wait_for("Tháng 3, 2026").expect("the month moved back to March");
-    app.wait_for("+$60").expect("the 10th shows its net result in whole dollars");
-    app.wait_for("1/2 thắng").expect("and how many of its trades won");
-    app.wait_for("+$80.00").expect("the month's total is the three trades");
-    app.wait_for("Ngày lãi / lỗ").expect("the month's summary lists the days");
-    app.wait_for("2 / 0").expect("both days were green");
+    app.wait_for_within("Tháng 3, 2026", WAIT).expect("the month moved back to March");
+    app.wait_for_within("+$60", WAIT).expect("the 10th shows its net result in whole dollars");
+    app.wait_for_within("1/2 thắng", WAIT).expect("and how many of its trades won");
+    app.wait_for_within("+$80.00", WAIT).expect("the month's total is the three trades");
+    app.wait_for_within("Ngày lãi / lỗ", WAIT).expect("the month's summary lists the days");
+    app.wait_for_within("2 / 0", WAIT).expect("both days were green");
 
     // The month just moved: a press landing while the calendar is drawn again is lost (lesson 3).
     common::press_until(&mut app, "role:button[Xem ngày 10/03]", |screen| screen.shows("Thứ 3, 10/03"));
     app.wait_for_within("Thứ 3, 10/03", WAIT).expect("the day card names the day");
-    app.wait_for(&trade_button("EURUSD")).expect("the day's first trade is listed");
-    app.wait_for(&trade_button("XAUUSD")).expect("and its second");
+    app.wait_for_within(&trade_button("EURUSD"), WAIT).expect("the day's first trade is listed");
+    app.wait_for_within(&trade_button("XAUUSD"), WAIT).expect("and its second");
     assert!(
         !app.screen().texts().iter().any(|t| t.contains("GBPJPY")),
         "the trade of the 11th is not in the 10th's list"
     );
 
     app.press("role:button[Tháng sau]").expect("the next month button");
-    app.wait_for("Tháng 4, 2026").expect("the month moved on");
+    app.wait_for_within("Tháng 4, 2026", WAIT).expect("the month moved on");
 }
 
 #[test]
@@ -156,8 +157,8 @@ fn the_calendar_of_an_empty_database_still_draws_the_month() {
     let fixture = Fixture::new();
     let mut app = fixture.start();
     app.press("role:button[Lịch P/L]").expect("the calendar row is a button");
-    app.wait_for("Kết quả tháng").expect("the month summary shows");
-    app.wait_for("Không có lệnh đóng").expect("the selected day says it has no trades");
+    app.wait_for_within("Kết quả tháng", WAIT).expect("the month summary shows");
+    app.wait_for_within("Không có lệnh đóng", WAIT).expect("the selected day says it has no trades");
 }
 
 /// Trades of the last days: EURUSD +100 (setup Breakout), XAUUSD −40 (mistake: early entry), GBPJPY +20.
@@ -178,24 +179,24 @@ fn the_analytics_page_breaks_results_down_and_prices_the_mistakes() {
     seed_recent(&mut fixture.db());
     let mut app = fixture.start();
     app.press("role:button[Phân tích]").expect("the analytics row is a button");
-    app.wait_for("Chi phí của lỗi").expect("the mistake cost card shows");
-    app.wait_for("Vào sớm").expect("the mistake is named by the trader's catalog");
-    app.wait_for("\u{2212}$40.00").expect("the loss it cost shows with its sign");
-    app.wait_for("1 lệnh").expect("and how many trades carried it");
-    app.wait_for("Theo phiên").expect("the sessions table shows");
+    app.wait_for_within("Chi phí của lỗi", WAIT).expect("the mistake cost card shows");
+    app.wait_for_within("Vào sớm", WAIT).expect("the mistake is named by the trader's catalog");
+    app.wait_for_within("\u{2212}$40.00", WAIT).expect("the loss it cost shows with its sign");
+    app.wait_for_within("1 lệnh", WAIT).expect("and how many trades carried it");
+    app.wait_for_within("Theo phiên", WAIT).expect("the sessions table shows");
 
     app.press("role:tab[Phân tích: Symbol]").expect("the symbol tab");
-    app.wait_for("Theo symbol").expect("the symbol breakdown shows");
-    app.wait_for("EURUSD").expect("a symbol has its row");
-    app.wait_for("+$100.00").expect("with its net result");
-    app.wait_for("100.0%").expect("and its win rate");
+    app.wait_for_within("Theo symbol", WAIT).expect("the symbol breakdown shows");
+    app.wait_for_within("EURUSD", WAIT).expect("a symbol has its row");
+    app.wait_for_within("+$100.00", WAIT).expect("with its net result");
+    app.wait_for_within("100.0%", WAIT).expect("and its win rate");
 
     app.press("role:tab[Phân tích: Setup & tag]").expect("the setup tab");
-    app.wait_for("Breakout").expect("the setup the trader journalled shows");
+    app.wait_for_within("Breakout", WAIT).expect("the setup the trader journalled shows");
 
     app.press("role:tab[Phân tích: Rủi ro (R)]").expect("the risk tab");
-    app.wait_for("Phân phối R").expect("the R distribution shows");
-    app.wait_for("Chưa có lệnh nào đo được R: đặt SL hoặc ghi rủi ro dự định.")
+    app.wait_for_within("Phân phối R", WAIT).expect("the R distribution shows");
+    app.wait_for_within("Chưa có lệnh nào đo được R: đặt SL hoặc ghi rủi ro dự định.", WAIT)
         .expect("trades without a stop have no R to show");
 }
 
@@ -204,9 +205,9 @@ fn the_analytics_page_of_an_empty_range_says_so() {
     let fixture = Fixture::new();
     let mut app = fixture.start();
     app.press("role:button[Phân tích]").expect("the analytics row is a button");
-    app.wait_for("Chưa có lệnh nào gắn lỗi").expect("the mistake card is empty");
+    app.wait_for_within("Chưa có lệnh nào gắn lỗi", WAIT).expect("the mistake card is empty");
     app.press("role:tab[Phân tích: Symbol]").expect("the symbol tab");
-    app.wait_for("Chưa có lệnh nào trong khoảng này").expect("the table is empty");
+    app.wait_for_within("Chưa có lệnh nào trong khoảng này", WAIT).expect("the table is empty");
 }
 
 #[test]
@@ -223,26 +224,26 @@ fn the_overview_shows_todays_discipline_the_month_and_the_symbols() {
     drop(db);
 
     let mut app = fixture.start();
-    app.wait_for("Kỷ luật hôm nay").expect("the discipline card shows");
+    app.wait_for_within("Kỷ luật hôm nay", WAIT).expect("the discipline card shows");
     app.wait_for_within("2 / 5", WAIT).expect("two of five trades today");
-    app.wait_for("Số lệnh").expect("the trade count rule is named");
-    app.wait_for("$20 / $300").expect("today lost 20 of the 300 allowed");
-    app.wait_for("0 vi phạm").expect("nothing was broken");
-    app.wait_for(&chrono::Local::now().format("Tháng %-m/%Y").to_string())
+    app.wait_for_within("Số lệnh", WAIT).expect("the trade count rule is named");
+    app.wait_for_within("$20 / $300", WAIT).expect("today lost 20 of the 300 allowed");
+    app.wait_for_within("0 vi phạm", WAIT).expect("nothing was broken");
+    app.wait_for_within(&chrono::Local::now().format("Tháng %-m/%Y").to_string(), WAIT)
         .expect("the small month is titled by its month");
-    app.wait_for("Theo symbol").expect("the symbol card shows");
-    app.wait_for("+$30.00").expect("a symbol's net result shows with its sign");
+    app.wait_for_within("Theo symbol", WAIT).expect("the symbol card shows");
+    app.wait_for_within("+$30.00", WAIT).expect("a symbol's net result shows with its sign");
 
     app.press("role:button[Biểu đồ: R]").expect("the chart can show R");
-    app.wait_for("R tích luỹ").expect("the card follows the tab");
-    app.wait_for("Chưa có lệnh nào đo được R").expect("these trades have no stop");
+    app.wait_for_within("R tích luỹ", WAIT).expect("the card follows the tab");
+    app.wait_for_within("Chưa có lệnh nào đo được R", WAIT).expect("these trades have no stop");
 }
 
 #[test]
 fn without_rules_the_overview_offers_to_set_them() {
     let fixture = Fixture::new();
     let mut app = fixture.start();
-    app.wait_for("Chưa đặt quy tắc kỷ luật").expect("the discipline card says there are no rules");
+    app.wait_for_within("Chưa đặt quy tắc kỷ luật", WAIT).expect("the discipline card says there are no rules");
     app.press("role:button[Đặt quy tắc]").expect("the button leads to the rules");
-    app.wait_for("Tài khoản & kỷ luật").expect("the accounts page is current");
+    app.wait_for_within("Tài khoản & kỷ luật", WAIT).expect("the accounts page is current");
 }
