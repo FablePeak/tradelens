@@ -17,7 +17,7 @@ use tradelens_core::{
 #[expect(dead_code, reason = "this file turns no toggle on")]
 mod common;
 mod support;
-use support::{Fixture, wait_until};
+use support::{Fixture, WAIT, wait_until};
 
 fn core_fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/core/tests/fixtures").join(name)
@@ -51,22 +51,22 @@ fn the_overview_of_a_journal_in_r_shows_r_never_dollars_and_the_trades_of_its_ra
     seed_r_journal(&mut fixture.db());
     let mut app = fixture.start(1400.0, 1300.0, |_| {});
     all_time(&mut app);
-    app.wait_for("Net R").expect("the first tile is in R");
-    app.wait_for("+1.4R").expect("the total R of the five trades");
-    app.wait_for("Lệnh đã đóng").expect("the last tile counts trades, not stops");
-    app.wait_for("R tích luỹ").expect("the chart opens on the R tab, not the empty balance");
+    app.wait_for_within("Net R", WAIT).expect("the first tile is in R");
+    app.wait_for_within("+1.4R", WAIT).expect("the total R of the five trades");
+    app.wait_for_within("Lệnh đã đóng", WAIT).expect("the last tile counts trades, not stops");
+    app.wait_for_within("R tích luỹ", WAIT).expect("the chart opens on the R tab, not the empty balance");
     shows_nothing_like(&app, "$");
     shows_nothing_like(&app, "tài khoản MT5");
-    app.wait_for("text:/ · 1 tài khoản$/").expect("the header counts accounts, not MT5 accounts");
+    app.wait_for_within("text:/ · 1 tài khoản$/", WAIT).expect("the header counts accounts, not MT5 accounts");
 
     // The balance tab has no money to draw: it says so, in place of a flat line at zero.
     app.press("role:button[Biểu đồ: Balance]").expect("the balance tab");
-    app.wait_for("Nhật ký này ghi kết quả theo R — xem tab R").expect("the empty state");
+    app.wait_for_within("Nhật ký này ghi kết quả theo R — xem tab R", WAIT).expect("the empty state");
     shows_nothing_like(&app, "$");
     app.press("role:button[Biểu đồ: R]").expect("the R tab");
-    app.wait_for("R tích luỹ").expect("back on the R curve");
-    app.wait_for("Theo symbol").expect("the symbol card");
-    app.wait_for("text:/^\\+2\\.0R$/").expect("a symbol's bar is in R");
+    app.wait_for_within("R tích luỹ", WAIT).expect("back on the R curve");
+    app.wait_for_within("Theo symbol", WAIT).expect("the symbol card");
+    app.wait_for_within("text:/^\\+2\\.0R$/", WAIT).expect("a symbol's bar is in R");
 }
 
 #[test]
@@ -75,10 +75,10 @@ fn the_recent_trades_follow_the_range_like_the_figures_do() {
     seed_r_journal(&mut fixture.db());
     let mut app = fixture.start(1400.0, 1300.0, |_| {});
     // 30N: the journal is from April, the range reaches back 30 days from today.
-    app.wait_for("Chưa có lệnh nào trong khoảng này").expect("the list is empty like the figures are");
+    app.wait_for_within("Chưa có lệnh nào trong khoảng này", WAIT).expect("the list is empty like the figures are");
     all_time(&mut app);
-    app.wait_for("BTCUSD").expect("with every date, the trades come");
-    app.wait_for("Hiển thị 5").ok();
+    app.wait_for_within("BTCUSD", WAIT).expect("with every date, the trades come");
+    app.wait_for_within("Hiển thị 5", WAIT).ok();
 }
 
 #[test]
@@ -86,18 +86,18 @@ fn a_trade_in_r_shows_dashes_for_what_its_source_never_had() {
     let fixture = Fixture::new();
     seed_r_journal(&mut fixture.db());
     let mut app = start_on(&fixture, "Lệnh");
-    app.wait_for("BTCUSD").expect("the list");
+    app.wait_for_within("BTCUSD", WAIT).expect("the list");
     // The lot is not 1.00, the hold time is not 0 minutes, the date has no time of day.
     shows_nothing_like(&app, "1.00");
     shows_nothing_like(&app, "0p");
     shows_nothing_like(&app, "00:00");
     app.press("role:button[Mở nhật ký lệnh BTCUSD] >> nth=0").expect("a trade opens");
-    app.wait_for("text:/nguồn: Notion$/").expect("the header names the source, not an internal ticket");
-    app.wait_for("BTCUSD · Notion").expect("and so does the page title");
+    app.wait_for_within("text:/nguồn: Notion$/", WAIT).expect("the header names the source, not an internal ticket");
+    app.wait_for_within("BTCUSD · Notion", WAIT).expect("and so does the page title");
     shows_nothing_like(&app, "Deal của lệnh");
     shows_nothing_like(&app, "Ticket position");
     for fact in ["Khối lượng", "Giá vào", "Giá ra TB", "Stop loss", "Take profit", "Commission", "Swap"] {
-        app.wait_for(fact).unwrap_or_else(|e| panic!("{fact}: {e}"));
+        app.wait_for_within(fact, WAIT).unwrap_or_else(|e| panic!("{fact}: {e}"));
     }
     shows_nothing_like(&app, "1.00 lot");
     shows_nothing_like(&app, "$");
@@ -110,12 +110,12 @@ fn the_plan_prompt_of_a_trade_in_r_shows_no_lot_and_names_its_source() {
     let fixture = Fixture::new();
     seed_r_journal(&mut fixture.db());
     let mut app = start_on(&fixture, "Lệnh");
-    app.wait_for("BTCUSD").expect("the list");
+    app.wait_for_within("BTCUSD", WAIT).expect("the list");
     app.press("role:button[Mở nhật ký lệnh BTCUSD] >> nth=0").expect("a trade opens");
-    app.wait_for("Chi tiết lệnh").expect("the trade's page");
+    app.wait_for_within("Chi tiết lệnh", WAIT).expect("the trade's page");
     // The page draws again once the trade's data is read; a press that lands then is lost.
     common::press_until(&mut app, "role:button[Viết kế hoạch]", |screen| screen.shows("Kế hoạch vào lệnh"));
-    app.wait_for("text:/ · Notion$/").expect("the first line names the source of the deals, not a ticket");
+    app.wait_for_within("text:/ · Notion$/", WAIT).expect("the first line names the source of the deals, not a ticket");
     assert!(
         !app.screen().matches("text:/^[0-9.]+ lot/").expect("a selector"),
         "the header says no lot size: the source had none"
@@ -128,13 +128,16 @@ fn the_calendar_opens_on_the_latest_month_with_trades_and_counts_in_r() {
     let fixture = Fixture::new();
     seed_r_journal(&mut fixture.db());
     let mut app = start_on(&fixture, "Lịch P/L");
-    app.wait_for("Tháng 4, 2026").expect("the journal is from April: the calendar opens there");
-    app.wait_for("Kết quả tháng").expect("the month summary");
-    app.wait_for("+1.4R").expect("the month's result is in R");
+    app.wait_for_within("Tháng 4, 2026", WAIT).expect("the journal is from April: the calendar opens there");
+    app.wait_for_within("Kết quả tháng", WAIT).expect("the month summary");
+    app.wait_for_within("+1.4R", WAIT).expect("the month's result is in R");
     shows_nothing_like(&app, "$");
     app.press("role:button[Hôm nay]").expect("the today button");
-    app.wait_for(&format!("Tháng {}, {}", chrono::Local::now().format("%-m"), chrono::Local::now().format("%Y")))
-        .expect("it still jumps to today");
+    app.wait_for_within(
+        &format!("Tháng {}, {}", chrono::Local::now().format("%-m"), chrono::Local::now().format("%Y")),
+        WAIT,
+    )
+    .expect("it still jumps to today");
 }
 
 #[test]
@@ -144,19 +147,20 @@ fn the_analysis_of_a_journal_in_r_plots_r_and_leaves_out_trades_with_no_hour() {
     let mut app = start_on(&fixture, "Phân tích");
     all_time(&mut app);
     app.press("label:Phân tích: Thời gian").expect("the time tab");
-    app.wait_for("Dữ liệu không có giờ vào lệnh").expect("every trade lacks an hour: no grid of one column");
-    app.wait_for("5 lệnh chỉ có ngày").expect("and how many are left out");
+    app.wait_for_within("Dữ liệu không có giờ vào lệnh", WAIT)
+        .expect("every trade lacks an hour: no grid of one column");
+    app.wait_for_within("5 lệnh chỉ có ngày", WAIT).expect("and how many are left out");
     shows_nothing_like(&app, "00:00");
     shows_nothing_like(&app, "$");
     // The weekday bars carry the R of each weekday.
-    app.wait_for("Theo thứ trong tuần").expect("the weekday card");
-    app.wait_for("text:/^[+\\u2212]\\d\\.\\dR$/").expect("a bar says its R");
+    app.wait_for_within("Theo thứ trong tuần", WAIT).expect("the weekday card");
+    app.wait_for_within("text:/^[+\\u2212]\\d\\.\\dR$/", WAIT).expect("a bar says its R");
 
     // The tables name their rows and keep the figures inside their card.
-    app.wait_for("Theo phiên").expect("the session table");
+    app.wait_for_within("Theo phiên", WAIT).expect("the session table");
     app.press("label:Phân tích: Symbol").expect("the symbol tab");
-    app.wait_for("BTCUSD").expect("a row is named");
-    app.wait_for("Tổng R").expect("the results column is in R");
+    app.wait_for_within("BTCUSD", WAIT).expect("a row is named");
+    app.wait_for_within("Tổng R", WAIT).expect("the results column is in R");
     let nodes = app.screen().layout_nodes();
     let right_edge = |text: &str| -> Option<f32> {
         nodes.iter().find(|n| n.text.as_ref().is_some_and(|t| t.text.text == text)).map(|n| n.bounds.right().0)
@@ -195,7 +199,7 @@ fn text_node(app: &Headless, text: &str) -> LayoutNode {
 fn the_search_box_of_the_sidebar_is_one_line_with_its_key_beside_the_placeholder() {
     let fixture = Fixture::new();
     let mut app = fixture.start(1280.0, 800.0, |_| {});
-    app.wait_for("Tìm trong nhật ký").expect("the sidebar search");
+    app.wait_for_within("Tìm trong nhật ký", WAIT).expect("the sidebar search");
     let placeholder = text_node(&app, "Tìm trong nhật ký");
     // One line of 14-point text is about 20 points tall; two would be about 40.
     let height = placeholder.text.as_ref().expect("a text view").content.size.height.0;
@@ -225,9 +229,9 @@ fn a_property_name_longer_than_its_column_wraps_inside_it_and_its_chip_stays_bes
     seed_r_journal(&mut db);
     drop(db);
     let mut app = start_on(&fixture, "Lệnh");
-    app.wait_for("BTCUSD").expect("the list");
+    app.wait_for_within("BTCUSD", WAIT).expect("the list");
     app.press("role:button[Mở nhật ký lệnh BTCUSD] >> nth=0").expect("a trade opens");
-    app.wait_for("riêng").expect("the imported properties carry the badge");
+    app.wait_for_within("riêng", WAIT).expect("the imported properties carry the badge");
     let nodes = app.screen().layout_nodes();
     for badge in nodes.iter().filter(|n| n.text.as_ref().is_some_and(|t| t.text.text == "riêng")) {
         // The column of names is 168 points wide: nothing of a name column goes past it.
@@ -245,7 +249,8 @@ fn a_property_name_longer_than_its_column_wraps_inside_it_and_its_chip_stays_bes
 fn a_sync_that_cannot_run_says_what_to_do() {
     let fixture = Fixture::new();
     let mut app = start_on(&fixture, "Đăng nhập & sync");
-    app.wait_for("Đăng nhập Google Drive hoặc OneDrive để đồng bộ").expect("the hint under a disabled button");
+    app.wait_for_within("Đăng nhập Google Drive hoặc OneDrive để đồng bộ", WAIT)
+        .expect("the hint under a disabled button");
     assert_eq!(app.screen().enabled("role:button[Sync ngay]"), Ok(false));
 }
 
@@ -300,7 +305,7 @@ fn a_trade_with_money_keeps_all_its_facts_and_its_dollars() {
     let mut app = fixture.start(1400.0, 1300.0, |_| {});
     let db = fixture.db();
     wait_until("the trade being stored", || db.deals(None).is_ok_and(|d| d.len() == 2));
-    app.wait_for("Net P/L").expect("a journal with money keeps its money tile");
-    app.wait_for("+$25.00").expect("and its amount");
-    app.wait_for("R trung bình").expect("and the stop tile");
+    app.wait_for_within("Net P/L", WAIT).expect("a journal with money keeps its money tile");
+    app.wait_for_within("+$25.00", WAIT).expect("and its amount");
+    app.wait_for_within("R trung bình", WAIT).expect("and the stop tile");
 }

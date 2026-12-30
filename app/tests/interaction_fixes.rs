@@ -30,7 +30,7 @@ fn a_question_asked_by_a_card_that_is_built_again_before_the_answer_still_acts_o
     let fixture = signed_in();
     let mut app = fixture.start(1280.0, 1100.0, |_| {});
     app.press("role:button[Đăng nhập & sync]").expect("the cloud row");
-    app.wait_for(EMAIL).expect("signed in");
+    app.wait_for_within(EMAIL, WAIT).expect("signed in");
     app.answer_dialogs_myself();
     app.press("role:button[Đăng xuất]").expect("the sign-out button");
     assert!(app.pending_dialog().is_some(), "the question is shown");
@@ -51,7 +51,7 @@ fn a_cancelled_sign_out_question_whose_card_was_built_again_signs_nothing_out() 
     let fixture = signed_in();
     let mut app = fixture.start(1280.0, 1100.0, |_| {});
     app.press("role:button[Đăng nhập & sync]").expect("the cloud row");
-    app.wait_for(EMAIL).expect("signed in");
+    app.wait_for_within(EMAIL, WAIT).expect("signed in");
     app.answer_dialogs_myself();
     app.press("role:button[Đăng xuất]").expect("the sign-out button");
     assert!(app.pending_dialog().is_some(), "the question is shown");
@@ -70,7 +70,7 @@ fn a_sign_out_question_nobody_answers_signs_nothing_out() {
     let fixture = signed_in();
     let mut app = fixture.start(1280.0, 1100.0, |_| {});
     app.press("role:button[Đăng nhập & sync]").expect("the cloud row");
-    app.wait_for(EMAIL).expect("signed in");
+    app.wait_for_within(EMAIL, WAIT).expect("signed in");
     app.answer_dialogs_myself();
     app.press("role:button[Đăng xuất]").expect("the sign-out button");
     // Neither time nor key presses answer it: only a press on one of its own buttons does.
@@ -105,10 +105,10 @@ fn what_can_be_pressed_shows_the_pointing_hand_and_a_disabled_button_does_not() 
     let mut app = fixture.start(1280.0, 800.0, |config| config.environment.os = Os::Linux);
     let cursors = watch_cursors(&mut app);
     app.press("role:button[Đăng nhập & sync]").expect("the cloud row");
-    app.wait_for("Sync ngay").expect("the page");
+    app.wait_for_within("Sync ngay", WAIT).expect("the page");
     app.press("role:button[Tài khoản & kỷ luật]").expect("the accounts row");
     app.press("role:button[Đăng nhập & sync]").expect("back");
-    app.wait_for("Sync ngay").expect("the page again");
+    app.wait_for_within("Sync ngay", WAIT).expect("the page again");
     // Its look is the same on every page (the mark of the page on screen is a view of its own): the pointer
     // over it is what gives it a style again.
     app.hover("role:button[Đăng nhập & sync]").expect("the pointer over the row");
@@ -194,7 +194,7 @@ fn the_figures_of_the_recent_trades_stand_under_their_titles_and_the_rows_reach_
     seed_recent(&mut fixture.db());
     let mut app = fixture.start(1400.0, 1000.0, |_| {});
     app.press("role:button[Khoảng thời gian: 7N]").expect("the range");
-    app.wait_for("EURUSD").expect("the trades");
+    app.wait_for_within("EURUSD", WAIT).expect("the trades");
     for title in ["Lot", "Net"] {
         let header = nth_text_box(&app, title, 0);
         // The first figure of the column: the cell right under its title.
@@ -233,21 +233,21 @@ fn the_day_of_the_journal_is_picked_from_a_calendar_and_the_page_follows() {
     seed_recent(&mut fixture.db());
     let mut app = fixture.start(1400.0, 1000.0, |_| {});
     app.press("role:button[Nhật ký ngày]").expect("the journal row");
-    app.wait_for("Hôm nay").expect("the page");
+    app.wait_for_within("Hôm nay", WAIT).expect("the page");
     app.press("label:Chọn ngày của nhật ký").expect("the date opens the calendar");
-    app.wait_for("T2").expect("Monday comes first, named in Vietnamese");
-    app.wait_for("CN").expect("and Sunday last");
-    app.wait_for("text:/^Tháng \\d+$/").expect("the month has its name");
+    app.wait_for_within("T2", WAIT).expect("Monday comes first, named in Vietnamese");
+    app.wait_for_within("CN", WAIT).expect("and Sunday last");
+    app.wait_for_within("text:/^Tháng \\d+$/", WAIT).expect("the month has its name");
     let day = fifteenth();
     app.press(&format!("role:button[{}]", day.format("%Y-%m-%d"))).expect("a day of the calendar");
-    app.wait_for(&journal_title(day)).expect("the page follows the day that was picked");
+    app.wait_for_within(&journal_title(day), WAIT).expect("the page follows the day that was picked");
     // Whether the calendar closes on a pick is the platform's; on macOS it stays open, and its own
     // "Hôm nay" preset would then match too. Escape closes it either way.
     app.press_key("Escape").expect("Escape closes the calendar");
     app.wait_until("one today button", WAIT, |screen| screen.count("role:button[Hôm nay]") == Ok(1))
         .expect("only the page's today button is left");
     app.press("role:button[Hôm nay]").expect("the today button");
-    app.wait_for(&journal_title(chrono::Local::now().date_naive())).expect("back to today");
+    app.wait_for_within(&journal_title(chrono::Local::now().date_naive()), WAIT).expect("back to today");
 }
 
 #[test]
@@ -277,13 +277,13 @@ fn a_date_property_is_set_from_the_calendar() {
     app.press("role:button[Lệnh]").expect("the trades row");
     app.wait_for_within("role:button[Mở nhật ký lệnh EURUSD]", WAIT).expect("the trades load");
     app.press("role:button[Mở nhật ký lệnh EURUSD] >> nth=0").expect("a trade opens");
-    app.wait_for("Ngày xem lại").expect("the property is on the form");
-    app.wait_for("Chọn ngày").expect("it has no date yet, and says to choose one");
+    app.wait_for_within("Ngày xem lại", WAIT).expect("the property is on the form");
+    app.wait_for_within("Chọn ngày", WAIT).expect("it has no date yet, and says to choose one");
     app.press("label:Ngày xem lại").expect("the field opens the calendar");
-    app.wait_for("T2").expect("the calendar");
+    app.wait_for_within("T2", WAIT).expect("the calendar");
     let day = fifteenth();
     app.press(&format!("role:button[{}]", day.format("%Y-%m-%d"))).expect("a day");
-    app.wait_for(&day.format("%d/%m/%Y").to_string()).expect("the field shows the day");
+    app.wait_for_within(&day.format("%d/%m/%Y").to_string(), WAIT).expect("the field shows the day");
     app.press("role:button[Lưu]").expect("saves");
     let reader = fixture.db();
     wait_until("the date being stored", || {

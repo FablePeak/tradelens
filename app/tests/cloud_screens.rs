@@ -94,8 +94,8 @@ fn start(fixture: &Fixture) -> Headless {
 
 fn open_cloud(app: &mut Headless) {
     app.press("role:button[Đăng nhập & sync]").expect("the cloud row is a button");
-    app.wait_for("Khôi phục & sync").ok();
-    app.wait_for("Đồng bộ").expect("the page opens");
+    app.wait_for_within("Khôi phục & sync", WAIT).ok();
+    app.wait_for_within("Đồng bộ", WAIT).expect("the page opens");
 }
 
 /// Presses "Sync ngay" until the database says a sync finished after `before` (a press made while the
@@ -122,26 +122,27 @@ fn signing_in_syncing_and_a_journal_edit_reaches_the_other_machine() {
 
     let mut a = start(&one);
     open_cloud(&mut a);
-    a.wait_for("Chưa đăng nhập").expect("nobody is signed in");
-    a.wait_for("text:/^Chế độ thử/").expect("the demo says so");
+    a.wait_for_within("Chưa đăng nhập", WAIT).expect("nobody is signed in");
+    a.wait_for_within("text:/^Chế độ thử/", WAIT).expect("the demo says so");
     a.press("role:button[Đăng nhập với Google]").expect("the sign-in button");
-    a.wait_for(EMAIL).expect("the demo account is shown");
-    a.wait_for("Đang dùng").expect("the provider is in use");
-    a.wait_for("Google Drive · chưa sync").expect("the sidebar follows");
+    a.wait_for_within(EMAIL, WAIT).expect("the demo account is shown");
+    a.wait_for_within("Đang dùng", WAIT).expect("the provider is in use");
+    a.wait_for_within("Google Drive · chưa sync", WAIT).expect("the sidebar follows");
     sync_and_wait(&mut a, &one, None);
-    a.wait_for("text:/^Google Drive · đã sync/").expect("the sidebar says it synced");
-    a.wait_for("text:/Lần cuối .* · đẩy \\d+ thay đổi, nhận \\d+/").expect("the card says what the sync did");
-    a.wait_for("thiết bị này").expect("this device is in the list");
+    a.wait_for_within("text:/^Google Drive · đã sync/", WAIT).expect("the sidebar says it synced");
+    a.wait_for_within("text:/Lần cuối .* · đẩy \\d+ thay đổi, nhận \\d+/", WAIT)
+        .expect("the card says what the sync did");
+    a.wait_for_within("thiết bị này", WAIT).expect("this device is in the list");
 
     // The second machine signs in to the same drive and takes what the first one pushed.
     let mut b = start(&two);
     open_cloud(&mut b);
     b.press("role:button[Đăng nhập với Google]").expect("the sign-in button");
-    b.wait_for(EMAIL).expect("the demo account is shown");
+    b.wait_for_within(EMAIL, WAIT).expect("the demo account is shown");
     sync_and_wait(&mut b, &two, None);
     let on_two = two.db();
     wait_until("the trade arriving on the second machine", || on_two.accounts().is_ok_and(|a| a.len() == 1));
-    b.wait_for("text:/nhận [1-9]\\d* /").ok();
+    b.wait_for_within("text:/nhận [1-9]\\d* /", WAIT).ok();
 
     // The trader writes a journal on the second machine; one sync there and one here bring it over.
     let account_two = on_two.accounts().expect("accounts").remove(0).id;
@@ -160,7 +161,7 @@ fn signing_in_syncing_and_a_journal_edit_reaches_the_other_machine() {
         on_one.journal(&key_one).is_ok_and(|e| e.is_some_and(|e| e.notes == "viết ở máy hai" && e.rating == 4))
     });
     assert!(on_one.playbooks().expect("setups").iter().any(|p| p.name == "Pullback từ máy hai"));
-    a.wait_for("text:/nhận [1-9]\\d* /").ok();
+    a.wait_for_within("text:/nhận [1-9]\\d* /", WAIT).ok();
 }
 
 #[test]
@@ -173,7 +174,7 @@ fn a_new_machine_restores_the_data_of_the_old_one_and_keeps_a_copy_of_its_own() 
     }
     let mut a = start(&old);
     open_cloud(&mut a);
-    a.wait_for(EMAIL).expect("the old machine is signed in");
+    a.wait_for_within(EMAIL, WAIT).expect("the old machine is signed in");
     sync_and_wait(&mut a, &old, None);
 
     // The new machine has a little data of its own, which the restore must keep a copy of.
@@ -183,7 +184,7 @@ fn a_new_machine_restores_the_data_of_the_old_one_and_keeps_a_copy_of_its_own() 
     let mut b = start(&new);
     open_cloud(&mut b);
     b.press("role:button[Đăng nhập với Google]").expect("the sign-in button");
-    b.wait_for(EMAIL).expect("signed in");
+    b.wait_for_within(EMAIL, WAIT).expect("signed in");
     b.wait_until("the restore button", WAIT, |s| s.enabled("role:button[Khôi phục sang máy này]") == Ok(true))
         .expect("the restore button is on");
     // Nothing happens until the trader confirms.
@@ -198,7 +199,7 @@ fn a_new_machine_restores_the_data_of_the_old_one_and_keeps_a_copy_of_its_own() 
         DialogAnswer::Press("Thay dữ liệu".to_owned())
     });
     b.press("role:button[Khôi phục sang máy này]").expect("the restore button");
-    b.wait_for("Đã khôi phục").expect("the card says it restored");
+    b.wait_for_within("Đã khôi phục", WAIT).expect("the card says it restored");
     let restored = new.db();
     assert_eq!(restored.accounts().expect("accounts").len(), 1, "the old machine's account came over");
     assert!(restored.playbooks().expect("setups").is_empty(), "what the new machine had is replaced");
@@ -217,9 +218,9 @@ fn a_new_machine_restores_the_data_of_the_old_one_and_keeps_a_copy_of_its_own() 
 
     // The pages read the new database: the trade shows in the list.
     b.press("role:button[Lệnh]").expect("the trades row");
-    b.wait_for("Hiển thị 1 / 1 lệnh").expect("the restored trade is listed");
+    b.wait_for_within("Hiển thị 1 / 1 lệnh", WAIT).expect("the restored trade is listed");
     b.press("role:button[Đăng nhập & sync]").expect("back to the cloud page");
-    b.wait_for("text:/thiết bị này/").expect("the devices are listed");
+    b.wait_for_within("text:/thiết bị này/", WAIT).expect("the devices are listed");
 }
 
 #[test]
@@ -230,11 +231,11 @@ fn without_a_client_id_the_screen_says_which_setting_and_variable_to_set() {
     let fixture = Fixture::new();
     let mut app = start(&fixture);
     open_cloud(&mut app);
-    app.wait_for("text:/cloud\\.google\\.client_id/").expect("the setting is named");
-    app.wait_for("text:/TRADELENS_GOOGLE_CLIENT_ID/").expect("the variable is named");
-    app.wait_for("text:/docs\\/cloud-sync\\.md/").expect("the doc is named");
-    app.wait_for("text:/cloud\\.microsoft\\.client_id/").expect("the other provider too");
-    app.wait_for("Cloud: chưa đăng nhập").expect("the sidebar says nobody is signed in");
+    app.wait_for_within("text:/cloud\\.google\\.client_id/", WAIT).expect("the setting is named");
+    app.wait_for_within("text:/TRADELENS_GOOGLE_CLIENT_ID/", WAIT).expect("the variable is named");
+    app.wait_for_within("text:/docs\\/cloud-sync\\.md/", WAIT).expect("the doc is named");
+    app.wait_for_within("text:/cloud\\.microsoft\\.client_id/", WAIT).expect("the other provider too");
+    app.wait_for_within("Cloud: chưa đăng nhập", WAIT).expect("the sidebar says nobody is signed in");
     assert_eq!(app.screen().enabled("role:button[Sync ngay]"), Ok(false), "nothing to sync with");
 }
 
@@ -243,7 +244,7 @@ fn signing_out_asks_first_and_forgets_the_session() {
     let fixture = demo_fixture("đăng xuất", Start::In);
     let mut app = start(&fixture);
     open_cloud(&mut app);
-    app.wait_for(EMAIL).expect("signed in");
+    app.wait_for_within(EMAIL, WAIT).expect("signed in");
     app.on_dialog(|_| DialogAnswer::Press("Huỷ".to_owned()));
     app.press("role:button[Đăng xuất]").expect("the sign-out button");
     app.wait(std::time::Duration::from_millis(400)).expect("the app runs");
@@ -251,7 +252,7 @@ fn signing_out_asks_first_and_forgets_the_session() {
     app.on_dialog(|_| DialogAnswer::Press("Đăng xuất".to_owned()));
     app.press("role:button[Đăng xuất]").expect("the sign-out button");
     app.wait_for_gone(EMAIL, WAIT).expect("the account is gone");
-    app.wait_for("Cloud: chưa đăng nhập").expect("the sidebar follows");
+    app.wait_for_within("Cloud: chưa đăng nhập", WAIT).expect("the sidebar follows");
     let db = fixture.db();
     wait_until("the demo session being forgotten", || {
         db.setting("cloud.demo_user").is_ok_and(|v| v.as_deref() == Some(""))
@@ -263,22 +264,22 @@ fn the_drive_in_use_is_switched_between_two_that_are_signed_in() {
     let fixture = demo_fixture("hai drive", Start::In);
     let mut app = start(&fixture);
     open_cloud(&mut app);
-    app.wait_for(EMAIL).expect("signed in with Google");
+    app.wait_for_within(EMAIL, WAIT).expect("signed in with Google");
     let switch = "role:button[Dùng drive này]";
     assert_eq!(app.screen().matches(switch), Ok(false), "one drive: nothing to switch to");
     sync_and_wait(&mut app, &fixture, None);
-    app.wait_for("thiết bị này").expect("the devices of the first drive");
+    app.wait_for_within("thiết bị này", WAIT).expect("the devices of the first drive");
 
     app.press("role:button[Đăng nhập với Microsoft]").expect("the second sign-in");
-    app.wait_for("text:/^OneDrive · /").expect("signing in puts the new drive in use");
+    app.wait_for_within("text:/^OneDrive · /", WAIT).expect("signing in puts the new drive in use");
     app.wait_for_gone("thiết bị này", WAIT).expect("the devices of the first drive are not the second's");
 
-    app.wait_for(switch).expect("Google Drive offers itself");
+    app.wait_for_within(switch, WAIT).expect("Google Drive offers itself");
     app.press(switch).expect("the switch");
     app.wait_for_within("text:/^Google Drive · /", WAIT).expect("the sidebar follows");
     let db = fixture.db();
     assert_eq!(db.setting("cloud.provider").expect("read").as_deref(), Some("google"), "kept for the next start");
-    app.wait_for(switch).expect("OneDrive offers itself now");
+    app.wait_for_within(switch, WAIT).expect("OneDrive offers itself now");
     app.press(switch).expect("the switch back");
     app.wait_for_within("text:/^OneDrive · /", WAIT).expect("the sidebar follows back");
     assert_eq!(
@@ -319,8 +320,8 @@ fn closing_the_window_syncs_first_when_the_automatic_sync_is_on() {
     let mut app = fixture.start(1280.0, 1100.0, |config| config.environment.os = nsh_core::platform::Os::Windows);
     // The settings are read a moment after the app opens.
     open_cloud(&mut app);
-    app.wait_for(EMAIL).expect("signed in");
-    app.wait_for("Google Drive · chưa sync").expect("the settings are read, auto sync among them");
+    app.wait_for_within(EMAIL, WAIT).expect("signed in");
+    app.wait_for_within("Google Drive · chưa sync", WAIT).expect("the settings are read, auto sync among them");
     let db = fixture.db();
     assert_eq!(db.sync_state("demo").expect("state").last_sync, None, "nothing synced yet");
     app.press_window_close("main").expect("the close button");

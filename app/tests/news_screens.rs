@@ -94,7 +94,7 @@ fn open(fixture: &Fixture, feed: &Feed) -> Headless {
     fixture.db().set_setting(nsh_app_tradelens::NEWS_URL_SETTING, &feed.url()).expect("the setting is stored");
     let mut app = fixture.start(1280.0, 900.0, |_| {});
     app.press(ROW).expect("the sidebar has the news row");
-    app.wait_for("text:/^Tin đỏ trong lịch tuần của Forex Factory/").expect("the news page opens");
+    app.wait_for_within("text:/^Tin đỏ trong lịch tuần của Forex Factory/", WAIT).expect("the news page opens");
     app
 }
 
