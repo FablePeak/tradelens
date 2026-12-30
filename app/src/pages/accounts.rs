@@ -896,7 +896,9 @@ fn ratio(used: f64, limit: Option<f64>) -> f64 {
 
 /// The violations of the last 30 days.
 fn violations_card(data: Reading<AccountsData>, id: i64) -> impl IntoElement {
-    let lines = move || read(data, id, |a| a.violations.clone());
+    // Compared with the last ones: a read that changed nothing keeps the lines, and the press on one.
+    let violations = computed(move || read(data, id, |a| a.violations.clone()));
+    let lines = move || violations.get();
     let compliance = move || read(data, id, |a| a.compliance);
     card(
         t!("accounts.violations.title"),

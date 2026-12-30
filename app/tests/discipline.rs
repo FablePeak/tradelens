@@ -101,7 +101,7 @@ fn seed_today(db: &mut Db, profit: f64) -> i64 {
 
 fn open_accounts(app: &mut Headless) {
     app.press("role:button[Tài khoản & kỷ luật]").expect("the accounts row is a button");
-    app.wait_for("Quy tắc kỷ luật").expect("the page opens");
+    app.wait_for_within("Quy tắc kỷ luật", WAIT).expect("the page opens");
 }
 
 #[test]
@@ -110,7 +110,7 @@ fn saving_the_rules_updates_the_status_of_today() {
     let account = seed_today(&mut fixture.db(), -40.0);
     let mut app = fixture.start();
     open_accounts(&mut app);
-    app.wait_for("Chưa bật quy tắc nào: bật ở khối Quy tắc kỷ luật.").expect("no rule is on yet");
+    app.wait_for_within("Chưa bật quy tắc nào: bật ở khối Quy tắc kỷ luật.", WAIT).expect("no rule is on yet");
 
     app.press("label:Lỗ tối đa trong ngày").expect("the loss rule has a switch");
     app.press("role:button[Lưu quy tắc]").expect("the save button works");
@@ -118,9 +118,9 @@ fn saving_the_rules_updates_the_status_of_today() {
     wait_until("the rules being saved", || db.rules(account).expect("rules read").max_daily_loss.is_some());
     assert_eq!(db.rules(account).expect("rules read").max_daily_loss, Some(300.0));
 
-    app.wait_for("Lỗ trong ngày").expect("the status shows the rule that is on now");
-    app.wait_for("\u{2212}$40.00 / $300.00").expect("today's loss against the limit");
-    app.wait_for("Đã lưu quy tắc").expect("the page says so");
+    app.wait_for_within("Lỗ trong ngày", WAIT).expect("the status shows the rule that is on now");
+    app.wait_for_within("\u{2212}$40.00 / $300.00", WAIT).expect("today's loss against the limit");
+    app.wait_for_within("Đã lưu quy tắc", WAIT).expect("the page says so");
 }
 
 #[test]
@@ -154,8 +154,8 @@ fn a_rule_that_is_broken_is_listed_with_its_day() {
         .expect("rules are stored");
     let mut app = fixture.start();
     open_accounts(&mut app);
-    app.wait_for("Lỗ trong ngày 400.00 vượt giới hạn 300.00").expect("the violation is listed");
-    app.wait_for("vi phạm · tuân thủ 0.0% số ngày").expect("the day traded was broken");
+    app.wait_for_within("Lỗ trong ngày 400.00 vượt giới hạn 300.00", WAIT).expect("the violation is listed");
+    app.wait_for_within("vi phạm · tuân thủ 0.0% số ngày", WAIT).expect("the day traded was broken");
     assert!(app.screen().shows(&Local::now().format("%d/%m").to_string()), "the day is shown");
 }
 
@@ -216,7 +216,7 @@ fn editing_the_checklist_keeps_the_ids_of_the_items() {
     let before = db.checklist(None).expect("reads");
     let mut app = fixture.start();
     open_accounts(&mut app);
-    app.wait_for("Cùng chiều trend H4").expect("the items show");
+    app.wait_for_within("Cùng chiều trend H4", WAIT).expect("the items show");
 
     app.type_text("label:Checklist dùng chung: mục 1", " (đã sửa)").expect("renames");
     app.submit("label:Checklist dùng chung: mục 1").expect("Enter keeps the name");
@@ -262,7 +262,7 @@ fn account_details_are_saved() {
     let account = seed_today(&mut fixture.db(), 5.0);
     let mut app = fixture.start();
     open_accounts(&mut app);
-    app.wait_for("Thông tin tài khoản").expect("the details card shows");
+    app.wait_for_within("Thông tin tài khoản", WAIT).expect("the details card shows");
     app.type_text("label:Tên hiển thị", "IC Markets").expect("types a name");
     app.press("role:button[Lưu thông tin]").expect("saves");
     let db = fixture.db();
@@ -270,7 +270,7 @@ fn account_details_are_saved() {
         db.accounts().expect("reads").iter().any(|a| a.id == account && a.name == "IC Markets")
     });
     assert_eq!(db.accounts().expect("reads")[0].server_offset_min, Some(0), "the server offset is kept as it was");
-    app.wait_for("Đã lưu thông tin").expect("the page says so");
+    app.wait_for_within("Đã lưu thông tin", WAIT).expect("the page says so");
 }
 
 #[test]
@@ -318,9 +318,9 @@ fn an_account_is_deleted_with_its_trades_after_saying_yes() {
 
 fn open_journal(app: &mut Headless) {
     app.press("role:button[Nhật ký ngày]").expect("the journal row is a button");
-    app.wait_for("Kế hoạch và tổng kết").expect("the page opens");
+    app.wait_for_within("Kế hoạch và tổng kết", WAIT).expect("the page opens");
     // The form appears once the day is read; typing before would be overwritten by what was read.
-    app.wait_for("label:Kế hoạch ngày").expect("the day is read and the form is there");
+    app.wait_for_within("label:Kế hoạch ngày", WAIT).expect("the day is read and the form is there");
 }
 
 #[test]
@@ -331,8 +331,8 @@ fn a_daily_note_is_saved_and_comes_back_on_the_next_run() {
     {
         let mut app = fixture.start();
         open_journal(&mut app);
-        app.wait_for("Lệnh trong ngày").expect("the day's trades card shows");
-        app.wait_for("+$25.00").expect("the day's result shows");
+        app.wait_for_within("Lệnh trong ngày", WAIT).expect("the day's trades card shows");
+        app.wait_for_within("+$25.00", WAIT).expect("the day's result shows");
         app.type_text("label:Kế hoạch ngày", "Chờ tin 19:30, không vào lệnh trước đó").expect("types the plan");
         app.press("role:button[Lưu nhật ký]").expect("saves");
         let db = fixture.db();
@@ -373,7 +373,7 @@ fn the_form_of_the_day_shows_the_traders_own_properties() {
         .expect("a day property is defined");
     let mut app = fixture.start();
     open_journal(&mut app);
-    app.wait_for("Giấc ngủ").expect("the property is in the form");
+    app.wait_for_within("Giấc ngủ", WAIT).expect("the property is in the form");
     app.type_text("label:Giấc ngủ", "7 tiếng").expect("types a value");
     app.press("role:button[Lưu nhật ký]").expect("saves");
     let db = fixture.db();
@@ -424,7 +424,7 @@ fn opening_a_day_of_the_calendar_shows_that_days_journal() {
     let mut app = fixture.start();
 
     app.press("role:button[Lịch P/L]").expect("the calendar row is a button");
-    app.wait_for("Kết quả tháng").expect("the page opens");
+    app.wait_for_within("Kết quả tháng", WAIT).expect("the page opens");
     let last_month = format!("Tháng {}, {}", day.month(), day.year());
     let cell = format!("role:button[Xem ngày {}]", day.format("%d/%m"));
     // The day card's title ("Thứ 5, 15/10") names the picked day; "." stands for the "/" between day
@@ -445,12 +445,12 @@ fn opening_a_day_of_the_calendar_shows_that_days_journal() {
     assert!(picked, "the day card shows {day}");
     app.press("role:button[Mở nhật ký ngày]").expect("opens its journal");
 
-    app.wait_for("Kế hoạch và tổng kết").expect("the day journal opens");
+    app.wait_for_within("Kế hoạch và tổng kết", WAIT).expect("the day journal opens");
     app.wait_until("the day's note", WAIT, |screen| {
         screen.input_text("label:Kế hoạch ngày") == Ok(Some("Ghi chú của ngày cũ"))
     })
     .expect("the note of the day asked for is there, not today's");
-    app.wait_for(&format!("text:/{}$/", day.format("%d.%m.%Y"))).expect("the header names the day");
+    app.wait_for_within(&format!("text:/{}$/", day.format("%d.%m.%Y")), WAIT).expect("the header names the day");
 }
 
 #[test]
@@ -486,12 +486,12 @@ fn the_time_display_setting_changes_the_times_the_pages_show() {
 
     let mut app = fixture.start();
     app.press("role:button[Lệnh]").expect("the trades row is a button");
-    app.wait_for(&on_machine).expect("the trade's time is on the trader's clock");
+    app.wait_for_within(&on_machine, WAIT).expect("the trade's time is on the trader's clock");
 
     common::press_until(&mut app, "role:button[Cài đặt]", |screen| screen.shows("Chế độ màu"));
     common::toggle_on(&mut app, "role:button[Giờ hiển thị: Giờ server]");
     app.press("role:button[Lệnh]").expect("back to the trades");
-    app.wait_for(&on_server).expect("the same trade now shows the time MT5 reports");
+    app.wait_for_within(&on_server, WAIT).expect("the same trade now shows the time MT5 reports");
     app.wait_for_gone(&on_machine, WAIT).expect("and no longer the machine's");
 
     app.press("role:button[Cài đặt]").expect("the settings row is a button");
@@ -506,7 +506,7 @@ fn the_time_display_setting_changes_the_times_the_pages_show() {
         .expect("the settings show the server's clock as chosen");
     common::toggle_on(&mut app, "role:button[Giờ hiển thị: Giờ của bạn]");
     app.press("role:button[Lệnh]").expect("back to the trades");
-    app.wait_for(&on_machine).expect("the trader's clock is back");
+    app.wait_for_within(&on_machine, WAIT).expect("the trader's clock is back");
 }
 
 #[test]
@@ -516,7 +516,70 @@ fn the_settings_button_opens_the_form_editor() {
     common::press_until(&mut app, "role:button[Cài đặt]", |screen| screen.shows("Chế độ màu"));
     assert!(app.screen().enabled("role:button[Mở Tuỳ biến form]").expect("the button"), "the button is on");
     app.press("role:button[Mở Tuỳ biến form]").expect("opens the form editor");
-    app.wait_for("Tuỳ biến form nhập liệu").expect("the editor opens over the page");
+    app.wait_for_within("Tuỳ biến form nhập liệu", WAIT).expect("the editor opens over the page");
     app.press("Xong").expect("closes the editor");
-    app.wait_for("Chế độ màu").expect("back on the settings");
+    app.wait_for_within("Chế độ màu", WAIT).expect("back on the settings");
+}
+
+/// The node showing `text`: another one after a re-read means the block holding it was built again.
+fn node_showing(app: &Headless, text: &str) -> nsh_core::NodeId {
+    let nodes = app.screen().layout_nodes();
+    let node = nodes.iter().find(|n| n.text.as_ref().is_some_and(|t| &*t.text.text == text));
+    node.map_or_else(|| panic!("`{text}` is on screen"), |n| n.id)
+}
+
+/// Stores another account, which changes nothing in what the page lists, and has the data read again.
+fn store_another_account(fixture: &Fixture) {
+    let other =
+        AccountInfo { login: "777".into(), server: "Demo".into(), currency: "USD".into(), ..Default::default() };
+    fixture.db().upsert_account(&other).expect("the account is stored");
+    nsh_app_tradelens::data_changed();
+}
+
+#[test]
+fn reading_the_data_again_leaves_the_violations_in_place() {
+    let fixture = Fixture::new();
+    let account = seed_today(&mut fixture.db(), -400.0);
+    let rules = tradelens_core::Rules { max_daily_loss: Some(300.0), ..Default::default() };
+    fixture.db().save_rules(account, &rules).expect("rules are stored");
+    let mut app = fixture.start();
+    open_accounts(&mut app);
+    let line = "Lỗ trong ngày 400.00 vượt giới hạn 300.00";
+    app.wait_for_within(line, WAIT).expect("the violation is listed");
+    let before = node_showing(&app, line);
+
+    store_another_account(&fixture);
+    app.wait_for_within("role:button[Tài khoản 777]", WAIT).expect("the data is read again");
+    assert_eq!(node_showing(&app, line), before, "a line made again loses the press that is under way on it");
+}
+
+#[test]
+fn reading_the_data_again_leaves_the_trades_of_the_day_in_place() {
+    let fixture = Fixture::new();
+    seed_today(&mut fixture.db(), 25.0);
+    let mut app = fixture.start();
+    app.press("role:button[Nhật ký ngày]").expect("the journal row is a button");
+    app.wait_for_within("role:button[EURUSD]", WAIT).expect("the day's trade is a button");
+    let before = node_showing(&app, "EURUSD");
+
+    // The checklist comes with the trades in one read: its new item says that read has arrived.
+    let item = ChecklistItem { id: 0, text: "Cùng chiều trend H4".into() };
+    fixture.db().save_checklist(None, &[item]).expect("the item is stored");
+    nsh_app_tradelens::data_changed();
+    app.wait_for_within("Cùng chiều trend H4", WAIT).expect("the data is read again");
+    assert_eq!(node_showing(&app, "EURUSD"), before, "a button made again loses the press that is under way on it");
+}
+
+#[test]
+fn reading_the_data_again_leaves_the_discipline_card_in_place() {
+    let fixture = Fixture::new();
+    seed_today(&mut fixture.db(), 25.0);
+    let mut app = fixture.start();
+    app.wait_for_within("role:button[Đặt quy tắc]", WAIT).expect("no rule is on yet");
+    app.wait_for_within("Tất cả (1)", WAIT).expect("the account is read");
+    let before = node_showing(&app, "Đặt quy tắc");
+
+    store_another_account(&fixture);
+    app.wait_for_within("Tất cả (2)", WAIT).expect("the data is read again");
+    assert_eq!(node_showing(&app, "Đặt quy tắc"), before, "a button made again loses the press under way on it");
 }

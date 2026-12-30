@@ -491,6 +491,23 @@ fn warning_of(usage: &[RuleUsage], snapshot: &Snapshot) -> Option<String> {
     })
 }
 
+/// What the discipline card shows of the account closest to its limits.
+#[derive(Debug, Clone, PartialEq)]
+struct TodaysRules {
+    /// The account the bars measure, named when several have rules.
+    account: Option<String>,
+    bars: Vec<RuleBar>,
+    warning: Option<String>,
+}
+
+/// One rule with a limit: its name, what is used of the limit in words, and the share used.
+#[derive(Debug, Clone, PartialEq)]
+struct RuleBar {
+    name: String,
+    summary: String,
+    ratio: f64,
+}
+
 /// What today has used of the account's rules.
 fn discipline_card(today: Memo<chrono::NaiveDate>) -> impl IntoElement {
     let store = store();
@@ -502,6 +519,23 @@ fn discipline_card(today: Memo<chrono::NaiveDate>) -> impl IntoElement {
         let day = today.get();
         insight::violations(&snapshot, &read).iter().filter(|v| v.day == day).count()
     };
+    // Compared with the last: a read that changed nothing keeps the card, and the press on its button.
+    let shown = computed(move || {
+        let read = rules.value()?;
+        let snapshot = store.snapshot();
+        let (account, usage) = insight::closest_to_limits(&snapshot, &read, today.get())?;
+        // With several accounts under rules, say whose day the bars measure.
+        let several = read.iter().filter(|(_, rules)| *rules != Rules::default()).count() > 1;
+        let bars = usage.iter().map(|u| {
+            let (name, summary) = usage_line(u, &snapshot);
+            RuleBar { name, summary, ratio: u.ratio() }
+        });
+        Some(TodaysRules {
+            account: several.then(|| insight::account_title(&snapshot, account)).flatten(),
+            bars: bars.collect(),
+            warning: warning_of(&usage, &snapshot),
+        })
+    });
     titled_card(
         t!("dashboard.discipline.title"),
         dynamic(move || {
@@ -515,31 +549,23 @@ fn discipline_card(today: Memo<chrono::NaiveDate>) -> impl IntoElement {
             chip(words, tone)
         }),
         view().child(dynamic(move || {
-            let read = rules.value();
-            let snapshot = store.snapshot();
-            let day = today.get();
+            let shown = shown.get();
             untracked(|| {
-                let closest = read.as_deref().and_then(|r| insight::closest_to_limits(&snapshot, r, day));
-                let Some((account, usage)) = closest else {
+                let Some(TodaysRules { account, bars, warning }) = shown else {
                     return view()
                         .gap_3()
                         .child(empty_state(t!("dashboard.discipline.none"), t!("dashboard.discipline.none_hint")))
                         .child(action(t!("dashboard.discipline.set"), Variant::Secondary, || nav::go(Route::Accounts)))
                         .into_element();
                 };
-                let warn = warning_of(&usage, &snapshot);
-                // With several accounts under rules, say whose day the bars measure.
-                let several =
-                    read.as_deref().is_some_and(|r| r.iter().filter(|(_, s)| *s != Rules::default()).count() > 1);
-                let whose = several.then(|| insight::account_title(&snapshot, account)).flatten();
                 view()
                     .gap_3()
-                    .child(whose.map(|name| text(name).text_xs().text_color(move || theme().muted_foreground)))
-                    .children(usage.into_iter().map(|u| {
-                        let (name, summary) = usage_line(&u, &snapshot);
-                        progress_rule(name, move || summary.clone(), move || u.ratio())
+                    .child(account.map(|name| text(name).text_xs().text_color(move || theme().muted_foreground)))
+                    .children(bars.into_iter().map(|bar| {
+                        let RuleBar { name, summary, ratio } = bar;
+                        progress_rule(name, move || summary.clone(), move || ratio)
                     }))
-                    .children(warn.map(warning_banner))
+                    .children(warning.map(warning_banner))
                     .into_element()
             })
         })),

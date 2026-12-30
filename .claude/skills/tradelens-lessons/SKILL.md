@@ -227,6 +227,11 @@ an item in the same shape: **Rule**, **Why** (the bug), **Check**.
   `the_review_queue_lists_the_trades_that_need_a_look` failed on a loaded gate (the tests of one binary share the revision, so another
   test's write makes this page read again). Check: `reading_the_data_again_leaves_the_buttons_of_the_review_queue_in_place`
   (`app/tests/review_screens.rs`) compares the button's node id before and after a read.
+- **Also:** `dynamic(move || { let all = data.value(); untracked(|| …) })` is the same bug in a page's own `Reading`: `untracked` keeps
+  what the block reads inside from waking it, not the read on its first line. Put a `computed` of exactly what the block shows between
+  the two. Why: the violations of Tài khoản & kỷ luật, the trades of Nhật ký ngày and the discipline card of Tổng quan made their
+  buttons again at each read; a slow Intel runner lost the press on a violation, as a trader does while a sync or MT5 writes. Check: the
+  `reading_the_data_again_leaves_…` tests of `app/tests/discipline.rs`.
 
 ### 2.5 A default taken from the data follows the data until the trader picks
 - **Rule:** a form's default that comes from the snapshot (the account a new trade goes to) is a `computed` over `store.snapshot()`, and an `effect` sets the field to it while the trader has not chosen; the field's own `on_change` marks it chosen. Never read it once from `snapshot_now()` while the page is built: the page can be built before the first read.
@@ -241,7 +246,7 @@ an item in the same shape: **Rule**, **Why** (the bug), **Check**.
 ## 3. Headless tests
 
 - **Waiting:**
-  - nsh-testing's `wait_for` has a fixed 5 s. Anything shown after a database read is waited for with `wait_for_within(sel, WAIT)` (`WAIT` = 30 s, in `tests/support`).
+  - nsh-testing's `wait_for` has a fixed 5 s, so the screen tests never use it: `wait_for_within(sel, WAIT)` (`WAIT` = 30 s, in `tests/support`). Why: 300 were left, and the two that wait for the share card to be drawn failed on an Intel Mac runner. Check: `rg -n "\.wait_for\(" app/tests` prints nothing.
   - Conditions outside the app (database, files) are waited for with `wait_until`.
   - Never with `app.wait_until(.., |_| file_or_db_check)`: nsh-testing looks at its predicate again only when the screen changes. A file going is no change on screen, so it looked once (before the removal) and waited out its 30 s. In a test of `app/src`, loop on the condition with `app.wait(100 ms)` between looks. Why: `a_terminal_forgotten_while_it_was_made_ready_is_removed_once_ready` failed on the v0.3.3 release runner and the local gate whenever the removal ended after the one look; a retry in the app (below) could not help.
   - Never `sleep` for a guessed time.
