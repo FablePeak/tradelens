@@ -134,7 +134,7 @@ fn checking_finds_a_newer_release_and_sends_a_run_from_the_code_to_its_page() {
     assert_eq!(app.screen().matches("role:button[Khởi động lại để cập nhật]"), Ok(false), "nothing to restart into");
     app.press("role:button[Ghi chú phát hành]").expect("the link");
     app.wait_until("the release page opening", WAIT, |screen| {
-        screen.opened_urls().iter().any(|url| url == "https://github.com/DEVfancybear/tradelens/releases")
+        screen.opened_urls().iter().any(|url| url == "https://github.com/FablePeak/tradelens/releases")
     })
     .expect("a source of its own has no release page: the list of releases opens");
 }
