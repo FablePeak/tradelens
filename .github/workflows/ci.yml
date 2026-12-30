@@ -24,8 +24,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-26 by name: the image macos-latest gives, which can queue for hours while macos-26 starts at once.
-        os: [windows-latest, macos-26, ubuntu-latest]
+        # An Intel Mac: the ARM ones (macos-latest, macos-26) can wait for a runner until GitHub cancels the job.
+        os: [windows-latest, macos-26-intel, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

@@ -419,10 +419,12 @@ The user is explicit: "kiểm tra = app thật" (check on the real app). Passing
 - **Before pushing to a PR,** check that it is still open: `gh pr view <n> --json state`. It may have been merged while you worked; then open a new PR instead of pushing to a merged branch.
 - **While waiting for CI to merge a PR,** don't push more commits to its branch. Commit locally and push to a new PR once it has merged.
 - **To merge,** use `gh pr merge --match-head-commit <sha>` so only the commit CI checked gets merged.
-- **The macOS jobs name their image (`macos-26`), not `macos-latest`.** Why: on 30/12/2026 jobs asking for `macos-latest` waited 15 minutes
-  and were cancelled ("The job was not acquired by Runner"), twice, while a job asking for `macos-26`, the very image `macos-latest` had
-  been giving, started in seconds. Check: a macOS job cancelled with no log is this, not the code; read its annotation
-  (`gh api repos/<repo>/check-runs/<job id>/annotations`), and try the labels in a throwaway branch before changing one.
+- **The macOS jobs run on an Intel Mac (`macos-26-intel`).** Why: on 30/12/2026 GitHub had too few ARM Macs: jobs asking for
+  `macos-latest` waited 15 minutes and were cancelled with no log ("The job was not acquired by Runner"), twice, and `macos-26` got a
+  runner once and then queued too, while each of three Intel jobs started within seconds. The release still builds both architectures; the
+  tests run on Intel only. Check: a macOS job cancelled with no log is this, not the code; read its annotation
+  (`gh api repos/<repo>/check-runs/<job id>/annotations`). Try a label several times in a throwaway branch before trusting it: one quick
+  start proves nothing.
 - **Merge conflicts:**
   - For `Cargo.lock`, take ours, then run `cargo metadata` to regenerate it.
   - For `mod` lists or `shell.rs`, keep both sides.

@@ -96,8 +96,8 @@ jobs:
 
   macos:
     needs: version
-    # By name, as in ci.yml: macos-latest can wait for a runner until GitHub cancels the job.
-    runs-on: macos-26
+    # An Intel Mac, as in ci.yml: the ARM ones can wait for a runner until GitHub cancels the job. The app is built for both.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
