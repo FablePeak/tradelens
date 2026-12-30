@@ -69,9 +69,9 @@ tắt" hoặc "Nhận xét lệnh này":
 
 ## Xoá dữ liệu và thu hồi quyền
 
-- Bấm "Đăng xuất" trong app: token bị xoá khỏi máy (với Google và ChatGPT, app còn thu hồi token).
+- Bấm "Đăng xuất" trong app: token bị xoá khỏi máy này; các máy khác vẫn đăng nhập (với ChatGPT, app còn thu hồi token).
 - Bấm "Xoá khoá" ở Cài đặt → Trợ lý AI: API key bị xoá khỏi máy.
-- Thu hồi quyền bất cứ lúc nào ở [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
+- Thu hồi quyền của app trên mọi máy bất cứ lúc nào ở [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 - Xoá bản đồng bộ trên Drive: Google Drive → Cài đặt → Quản lý ứng dụng → TradeLens → "Xoá dữ liệu ứng dụng ẩn".
 - Xoá dữ liệu trên máy: gỡ app và xoá thư mục dữ liệu của nó.
 
@@ -149,10 +149,10 @@ and only when you send a message or ask for a summary or a comment on a trade:
 
 ## Deleting data and revoking access
 
-- Choose "Sign out" in the app: the tokens are removed from your computer (for Google and ChatGPT, they are also
-  revoked).
+- Choose "Sign out" in the app: the tokens are removed from this computer; your other computers stay signed in
+  (for ChatGPT, the tokens are also revoked).
 - Choose "Remove key" in Settings → AI assistant: the API key is removed from your computer.
-- Revoke access at any time at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
+- Revoke the app's access on every computer at any time at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 - Delete the synced copy on Drive: Google Drive → Settings → Manage apps → TradeLens → "Delete hidden app data".
 - Delete local data: uninstall the app and remove its data folder.
 

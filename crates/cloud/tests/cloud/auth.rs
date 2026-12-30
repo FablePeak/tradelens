@@ -15,7 +15,7 @@ use serde_json::json;
 use sha2::{Digest, Sha256};
 use tradelens_cloud::CloudError;
 use tradelens_cloud::auth::{self, ClientConfig, Endpoints, Identity, Provider, SignInOptions, Tokens};
-use tradelens_cloud::token_store::{MemoryStore, TokenStore};
+use tradelens_cloud::token_store::{MemoryStore, TokenSource, TokenStore};
 
 use crate::mock::{Mock, Reply, Seen};
 
@@ -24,7 +24,6 @@ pub(crate) fn endpoints(base: &str) -> Endpoints {
         authorize: format!("{base}/authorize"),
         token: format!("{base}/token"),
         userinfo: format!("{base}/userinfo"),
-        revoke: Some(format!("{base}/revoke")),
     }
 }
 
@@ -242,33 +241,18 @@ fn a_revoked_refresh_token_means_signed_out() {
 }
 
 #[test]
-fn sign_out_revokes_and_forgets() {
+fn signing_out_of_one_machine_leaves_the_session_of_another_alone() {
     let mock = provider_mock();
-    let client = ClientConfig::new(Provider::Google, "c").with_endpoints(endpoints(&mock.base));
-    let store = MemoryStore::new();
-    store.save(Provider::Google, &old_tokens()).expect("saves");
-    auth::sign_out(&client, &store).expect("signs out");
-    assert_eq!(store.load(Provider::Google).expect("loads"), None);
-    assert_eq!(mock.requests_to("/revoke")[0].form_value("token").as_deref(), Some("rt-1"));
-}
-
-#[test]
-fn sign_out_forgets_even_when_the_provider_refuses() {
-    let mock = Mock::start(|_, _| Reply::json(400, &json!({"error": "invalid_token"})));
-    let client = ClientConfig::new(Provider::Google, "c").with_endpoints(endpoints(&mock.base));
-    let store = MemoryStore::new();
-    store.save(Provider::Google, &old_tokens()).expect("saves");
-    auth::sign_out(&client, &store).expect("still signs out");
-    assert_eq!(store.load(Provider::Google).expect("loads"), None);
-
-    // Microsoft has nothing to revoke: no request at all.
-    let offline = Mock::start(|_, _| Reply::status(500));
-    let mut config = ClientConfig::new(Provider::Microsoft, "c");
-    config.endpoints = Endpoints { revoke: None, ..endpoints(&offline.base) };
-    store.save(Provider::Microsoft, &old_tokens()).expect("saves");
-    auth::sign_out(&config, &store).expect("signs out");
-    assert_eq!(store.load(Provider::Microsoft).expect("loads"), None);
-    assert!(offline.requests().is_empty());
+    for provider in [Provider::Google, Provider::Microsoft] {
+        let client = ClientConfig::new(provider, "c").with_endpoints(endpoints(&mock.base));
+        let store = Arc::new(MemoryStore::new());
+        store.save(provider, &old_tokens()).expect("saves");
+        let handle = Arc::clone(&store);
+        TokenSource::new(client, handle).sign_out().expect("signs out");
+        assert_eq!(store.load(provider).expect("loads"), None, "{provider:?}");
+    }
+    // Google ends every session of the account when it is told to revoke one.
+    assert!(mock.requests().is_empty(), "the provider is told nothing: {:?}", mock.requests());
 }
 
 /// Signs in to Google against a provider whose token endpoint reports `granted` as the scopes.
@@ -294,14 +278,14 @@ fn google_sign_in_granting(granted: &str) -> (Mock, Result<(Identity, Tokens), C
 }
 
 #[test]
-fn google_sign_in_without_the_drive_permission_fails_in_vietnamese_and_revokes() {
+fn google_sign_in_without_the_drive_permission_fails_in_vietnamese_and_leaves_other_machines_signed_in() {
     // The user unticked the Drive box on the consent screen: only the identity scopes came back.
     let (mock, signed) = google_sign_in_granting("openid https://www.googleapis.com/auth/userinfo.email");
     let error = signed.expect_err("a sign-in without the Drive permission is refused");
     assert!(matches!(error, CloudError::DriveNotGranted), "{error:?}");
     assert!(error.to_string().starts_with("Bạn chưa cho phép TradeLens dùng Google Drive"), "{error}");
     assert!(mock.requests_to("/userinfo").is_empty(), "nothing else was asked of the account");
-    assert_eq!(mock.requests_to("/revoke")[0].form_value("token").as_deref(), Some("rt-1"), "the grant is revoked");
+    assert!(mock.requests_to("/revoke").is_empty(), "revoking would sign the other machines out");
 }
 
 #[test]

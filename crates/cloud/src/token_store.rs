@@ -249,14 +249,16 @@ impl TokenSource {
         Ok(identity)
     }
 
-    /// Revokes where the provider allows, and forgets the session. Always forgets.
+    /// Forgets the session of this machine, and tells the provider nothing: Google answers the
+    /// revocation of one token by ending every session the account has with the app, so signing out
+    /// here would sign the trader's other machines out as well.
     ///
     /// # Errors
     ///
     /// [`CloudError::Store`] when the store cannot be cleared.
     pub fn sign_out(&self) -> crate::Result<()> {
         *locked(&self.current) = None;
-        auth::sign_out(&self.client, self.store.as_ref())
+        self.store.clear(self.client.provider)
     }
 
     /// Whether a session is saved (it may still turn out to be revoked at the next refresh).

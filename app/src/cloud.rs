@@ -754,7 +754,7 @@ impl Cloud {
                 }
                 match session(provider, &env) {
                     Ok(source) => source.sign_out().map_err(|e| Fault::of(&e)),
-                    // Nothing to revoke without a registration: forget what is stored.
+                    // No session can be opened without a registration: forget what is stored.
                     Err(_) => env.token_store().clear(provider).map_err(|e| Fault::of(&e)),
                 }
             })
