@@ -11,7 +11,7 @@ use crate::{
     cloud::{self as app_cloud, AutoSync, Cloud, Fault, Outcome, Phase, State, Why},
     ui::{
         chips::{Tone, chip},
-        controls::{Variant, action, action_icon_when},
+        controls::{Variant, action, action_icon_when, action_when},
         forms::switch_row,
         icons::{Icon, icon},
         layout::columns,
@@ -85,23 +85,37 @@ fn provider_card(cloud: Cloud, provider: Provider) -> impl IntoElement {
                 .child(dynamic(move || in_use().then(|| chip(t!("cloud.in_use"), Tone::Primary)))),
         )
         .child(dynamic(move || {
-            let (signed, phase, missing) = state.with(|s| {
-                (s.identity_of(provider).cloned(), s.phase, s.ready.then(|| s.env.missing_client(provider)).flatten())
+            let (session, phase, missing) = state.with(|s| {
+                let session = match s.identity_of(provider).cloned() {
+                    None => Session::None,
+                    Some(me) if s.active() == Some(provider) => Session::InUse(me),
+                    Some(me) => Session::Idle(me),
+                };
+                (session, s.phase, s.ready.then(|| s.env.missing_client(provider)).flatten())
             });
-            untracked(|| provider_body(cloud, provider, signed, phase, missing).into_element())
+            untracked(|| provider_body(cloud, provider, session, phase, missing).into_element())
         }))
+}
+
+/// Who is signed in with a provider, and whether sync goes to its drive.
+enum Session {
+    None,
+    InUse(Identity),
+    /// Signed in, while sync goes to the other drive.
+    Idle(Identity),
 }
 
 /// The part of a provider's card that depends on whether somebody is signed in.
 fn provider_body(
     cloud: Cloud,
     provider: Provider,
-    signed: Option<Identity>,
+    session: Session,
     phase: Phase,
     missing: Option<Fault>,
 ) -> impl IntoElement {
     let (name, _, sign_in_label) = describe(provider);
-    if let Some(me) = signed {
+    let idle = matches!(session, Session::Idle(_));
+    if let Session::InUse(me) | Session::Idle(me) = session {
         // The question is the cloud's task, not this button's: this card is built again whenever the
         // state changes, and a task of the button would go with it before the alert shows.
         let sign_out = move || cloud.confirm_sign_out(provider, name);
@@ -115,7 +129,20 @@ fn provider_body(
                     .child(view().size(px(8.0)).rounded_full().bg(move || theme().primary))
                     .child(text(me.email).text_sm()),
             )
-            .child(view().flex_row().child(action(t!("cloud.sign_out"), Variant::Ghost, sign_out)))
+            .child(
+                view()
+                    .flex_row()
+                    .gap_2()
+                    .children(idle.then(|| {
+                        action_when(
+                            t!("cloud.use_drive"),
+                            Variant::Secondary,
+                            move || cloud.state.with(|s| !s.busy()),
+                            move || cloud.use_drive(provider),
+                        )
+                    }))
+                    .child(action(t!("cloud.sign_out"), Variant::Ghost, sign_out)),
+            )
             .into_element();
     }
     if phase == Phase::SigningIn(provider) {

@@ -415,12 +415,31 @@ fn connect(provider: Provider, env: &Env) -> Result<Connection, CloudError> {
     Ok(Connection { drive, name: provider.key() })
 }
 
+/// The keys of the providers the demo is signed in with, from its setting (`google,microsoft`).
+fn demo_users(setting: Option<&str>) -> impl Iterator<Item = &str> {
+    setting.unwrap_or_default().split(',').filter(|key| !key.is_empty())
+}
+
+/// The demo's setting once `provider` is signed in, or out.
+fn demo_users_with(setting: Option<&str>, provider: Provider, signed_in: SignedIn) -> String {
+    let others = demo_users(setting).filter(|key| *key != provider.key());
+    let itself = (signed_in == SignedIn::Yes).then(|| provider.key());
+    others.chain(itself).collect::<Vec<_>>().join(",")
+}
+
+/// Whether a provider is signed in after a change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SignedIn {
+    Yes,
+    No,
+}
+
 /// Who is signed in with each provider, read from where the sessions are kept.
 fn identities(env: &Env) -> Vec<Identity> {
     if env.demo_drive().is_some() {
         return Provider::ALL
             .into_iter()
-            .filter(|p| env.get(DEMO_USER_SETTING).as_deref() == Some(p.key()))
+            .filter(|p| demo_users(env.get(DEMO_USER_SETTING).as_deref()).any(|key| key == p.key()))
             .map(|provider| Identity {
                 provider,
                 email: DEMO_EMAIL.to_owned(),
@@ -529,6 +548,25 @@ impl State {
     pub(crate) fn busy(&self) -> bool {
         self.phase != Phase::Idle
     }
+
+    /// Takes the settings and sessions just read, with the time each provider last synced. The last
+    /// result and the devices belong to the drive they came from, so they go when another drive is in
+    /// use; a session that ended stays on screen, since it says why the drive changed.
+    fn take(&mut self, env: Env, accounts: Vec<Identity>, last_syncs: &[(Provider, Option<i64>)]) {
+        let before = self.active();
+        self.env = env;
+        self.accounts = accounts;
+        let active = self.active();
+        if active.is_some() && active != before {
+            self.devices.clear();
+            if !self.last.as_ref().is_some_and(|last| last.result == Err(Fault::SignedOut)) {
+                self.last = None;
+            }
+        }
+        let shown = active.or_else(|| self.env.active()).unwrap_or(Provider::Google);
+        self.last_sync = last_syncs.iter().find(|(provider, _)| *provider == shown).and_then(|(_, at)| *at);
+        self.ready = true;
+    }
 }
 
 /// The handle to the cloud, made once by [`provide`]: a `Copy` bundle of what the actions need.
@@ -592,22 +630,21 @@ impl Cloud {
             |db| {
                 let env = Env::read(db)?;
                 let device_id = db.device_id()?;
-                let provider = env.active().unwrap_or(Provider::Google);
-                let name = if env.is_demo() { "demo" } else { provider.key() };
-                let last_sync = db.sync_state(name)?.last_sync;
-                Ok((env, device_id, last_sync))
+                let mut last_syncs = Vec::with_capacity(Provider::ALL.len());
+                for provider in Provider::ALL {
+                    let name = if env.is_demo() { "demo" } else { provider.key() };
+                    last_syncs.push((provider, db.sync_state(name)?.last_sync));
+                }
+                Ok((env, device_id, last_syncs))
             },
             move |read| match read {
-                Ok((env, device_id, last_sync)) => {
+                Ok((env, device_id, last_syncs)) => {
                     let env_for_threads = env.clone();
                     spawn(async move {
                         let accounts = blocking(move || identities(&env_for_threads)).await.unwrap_or_default();
                         self.state.update(|s| {
-                            s.env = env;
-                            s.accounts = accounts;
                             s.device_id = device_id;
-                            s.last_sync = last_sync;
-                            s.ready = true;
+                            s.take(env, accounts, &last_syncs);
                         });
                     });
                 }
@@ -673,12 +710,26 @@ impl Cloud {
                 // Another account may be the one signed in now: what the drive holds is asked again.
                 db.forget_uploaded(provider.key())?;
                 if demo {
-                    db.set_setting(DEMO_USER_SETTING, provider.key())?;
+                    let users = db.setting(DEMO_USER_SETTING)?;
+                    db.set_setting(DEMO_USER_SETTING, &demo_users_with(users.as_deref(), provider, SignedIn::Yes))?;
                 }
                 Ok(())
             },
             move |_| self.refresh(),
         );
+    }
+
+    /// Syncs with `provider`'s drive from now on; it is signed in already, and the other one stays so.
+    pub(crate) fn use_drive(self, provider: Provider) {
+        self.owner.run(move || self.use_drive_now(provider));
+    }
+
+    fn use_drive_now(self, provider: Provider) {
+        let state = self.state.get_untracked();
+        if state.busy() || state.identity_of(provider).is_none() {
+            return;
+        }
+        self.write.run(move |db| db.set_setting(ACTIVE_SETTING, provider.key()), move |_| self.refresh());
     }
 
     /// Stops a sign-in that is waiting for the browser.
@@ -715,7 +766,9 @@ impl Cloud {
                         // The next account to sign in may not be the one whose drive these images went to.
                         db.forget_uploaded(provider.key())?;
                         if demo {
-                            db.set_setting(DEMO_USER_SETTING, "")?;
+                            let users = db.setting(DEMO_USER_SETTING)?;
+                            let left = demo_users_with(users.as_deref(), provider, SignedIn::No);
+                            db.set_setting(DEMO_USER_SETTING, &left)?;
                             db.forget_uploaded("demo")?;
                         }
                         Ok(())

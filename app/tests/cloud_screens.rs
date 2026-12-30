@@ -253,6 +253,36 @@ fn signing_out_asks_first_and_forgets_the_session() {
 }
 
 #[test]
+fn the_drive_in_use_is_switched_between_two_that_are_signed_in() {
+    let fixture = demo_fixture("hai drive", Start::In);
+    let mut app = start(&fixture);
+    open_cloud(&mut app);
+    app.wait_for(EMAIL).expect("signed in with Google");
+    let switch = "role:button[Dùng drive này]";
+    assert_eq!(app.screen().matches(switch), Ok(false), "one drive: nothing to switch to");
+    sync_and_wait(&mut app, &fixture, None);
+    app.wait_for("thiết bị này").expect("the devices of the first drive");
+
+    app.press("role:button[Đăng nhập với Microsoft]").expect("the second sign-in");
+    app.wait_for("text:/^OneDrive · /").expect("signing in puts the new drive in use");
+    app.wait_for_gone("thiết bị này", WAIT).expect("the devices of the first drive are not the second's");
+
+    app.wait_for(switch).expect("Google Drive offers itself");
+    app.press(switch).expect("the switch");
+    app.wait_for_within("text:/^Google Drive · /", WAIT).expect("the sidebar follows");
+    let db = fixture.db();
+    assert_eq!(db.setting("cloud.provider").expect("read").as_deref(), Some("google"), "kept for the next start");
+    app.wait_for(switch).expect("OneDrive offers itself now");
+    app.press(switch).expect("the switch back");
+    app.wait_for_within("text:/^OneDrive · /", WAIT).expect("the sidebar follows back");
+    assert_eq!(
+        db.setting("cloud.demo_user").expect("read").as_deref(),
+        Some("google,microsoft"),
+        "both stay signed in"
+    );
+}
+
+#[test]
 fn the_automatic_sync_switch_is_kept_on_this_device() {
     let fixture = demo_fixture("tự động", Start::In);
     let mut app = start(&fixture);

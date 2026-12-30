@@ -523,5 +523,12 @@ The user is explicit: "kiểm tra = app thật" (check on the real app). Passing
   vô 0.1 lot, ăn tp rồi. chuyển qua lệnh giúp" first left the lot for the trader to type in, then asked when the target was hit.
   Check: with a real model, the same sentence on a trade already in the journal stores the lot without a question.
 
+## 11. A state the app can reach has a way out on screen
+- **Rule:** when two things can both be ready and one of them is in use (two drives signed in), the other one offers itself, and what
+  was shown about the first (last sync, devices) goes when the second is in use (`State::take` in `app/src/cloud.rs`).
+- **Why:** the drive in use was set only by signing in. With Google Drive and OneDrive both signed in, their cards had only
+  "Đăng xuất": the user had to sign out and in again to go back to the other drive.
+- **Check:** `the_drive_in_use_is_switched_between_two_that_are_signed_in` (`app/tests/cloud_screens.rs`).
+
 ## 9. The Stop hook checks the main checkout
 - The `Stop` hook runs `scripts/quality.sh` in `$CLAUDE_PROJECT_DIR`, the main checkout, not the worktree you work in. When another session has unfinished edits there, the hook fails on code that is not yours: check your own worktree with the same commands and leave the other session's files alone.

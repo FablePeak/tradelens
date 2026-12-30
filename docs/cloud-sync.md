@@ -257,7 +257,7 @@ Màn **Đăng nhập & sync** (route `Route::Cloud`) và dòng trạng thái ở
   chép DB đang mở sang `tradelens.before-restore.db` cạnh file dữ liệu, đóng nó (các đọc/ghi khác chờ khoá), để
   `SyncEngine::restore` ghi DB mới và sync, rồi mở lại; lỗi giữa chừng thì mở lại file đang có. Cài đặt của máy
   (`cloud.*`, `appearance`) được ghi lại sau khi khôi phục, không lấy từ snapshot của máy cũ.
-- **Cài đặt của máy** (không đồng bộ, tiền tố `cloud.`): `cloud.provider` (nhà cung cấp đang dùng),
+- **Cài đặt của máy** (không đồng bộ, tiền tố `cloud.`): `cloud.provider` (nhà cung cấp đang dùng: đặt khi đăng nhập, hoặc bằng nút "Dùng drive này" trên thẻ kia khi cả hai đã đăng nhập),
   `cloud.auto_sync`, `cloud.device_name` (tên máy trên danh sách thiết bị, mặc định tên máy tính),
   `cloud.<google|microsoft>.client_id` / `client_secret` / `redirect_host`.
 
