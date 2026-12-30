@@ -185,6 +185,13 @@ an item in the same shape: **Rule**, **Why** (the bug), **Check**.
   `the_trades_page_shows_every_column_and_every_large_figure_whole` (`app/tests/layout_in_both_languages.rs`); on the real app,
   trades of six figures with a suffixed symbol at 1280.
 
+### 1.26 An input turns the system's corrections off
+- **Rule:** every `input()` gets `.auto_correct(false)`; use the builders of `ui/controls.rs`, which do.
+- **Why:** NSH 0.11 made Windows correct misspelled words in every input by default. In this app that is symbols, names of setups and
+  Vietnamese, which the system's dictionary would rewrite. Found in the release notes when moving to 0.11.1: read "Breaking changes" of a
+  new NSH for defaults that change, the compiler does not report them.
+- **Check:** `no_input_lets_the_system_correct_what_is_typed` (`app/tests/no_native_dialog.rs`).
+
 ## 2. Typing lost when data is read again
 
 - **Rule:**

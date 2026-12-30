@@ -141,7 +141,7 @@ fn a_trade_is_shared_as_a_picture_that_follows_the_privacy_choice() {
 
     let out = tempfile::tempdir().expect("a temp dir");
     let only_r = out.path().join("only-r.png");
-    app.on_pick_save_path(Some(only_r.clone())).expect("answers the save dialog");
+    app.on_save_dialog(Some(only_r.clone())).expect("answers the save dialog");
     app.press("role:button[Lưu ảnh]").expect("the save button");
     let first = wait_for_file(&only_r);
     assert_eq!(&first[..8], b"\x89PNG\r\n\x1a\n", "a PNG is saved");
@@ -149,7 +149,7 @@ fn a_trade_is_shared_as_a_picture_that_follows_the_privacy_choice() {
 
     app.press("role:button[Quyền riêng tư: Hiện tiền]").expect("the privacy choice");
     let with_money = out.path().join("money.png");
-    app.on_pick_save_path(Some(with_money.clone())).expect("answers the next save dialog");
+    app.on_save_dialog(Some(with_money.clone())).expect("answers the next save dialog");
     // The picture is drawn again off the UI thread: save until the one with money is the saved one.
     let started = std::time::Instant::now();
     loop {
@@ -220,7 +220,7 @@ fn the_months_card_and_pdf_come_from_the_review() {
     let out = tempfile::tempdir().expect("a temp dir");
     let pdf = out.path().join("thang.pdf");
     let link = format!("role:button[Xuất báo cáo PDF tháng {} →]", chrono::Local::now().format("%m"));
-    app.on_pick_save_path(Some(pdf.clone())).expect("answers the save dialog");
+    app.on_save_dialog(Some(pdf.clone())).expect("answers the save dialog");
     let started = std::time::Instant::now();
     while !pdf.exists() {
         // The month's extra rows are read first: pressing before they arrive only says so.
@@ -243,7 +243,7 @@ fn the_review_exports_the_month_as_pdf_at_the_chosen_level() {
 
     let out = tempfile::tempdir().expect("a temp dir");
     let pdf = out.path().join("bao-cao.pdf");
-    app.on_pick_save_path(Some(pdf.clone())).expect("answers the save dialog");
+    app.on_save_dialog(Some(pdf.clone())).expect("answers the save dialog");
     let started = std::time::Instant::now();
     while !pdf.exists() {
         app.press("role:button[Xuất PDF tháng]").expect("the export button");

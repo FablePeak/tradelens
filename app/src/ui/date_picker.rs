@@ -357,6 +357,7 @@ fn time_input(label: impl Into<SharedString>, moment: Moment) -> impl IntoElemen
         .child(
             input()
                 .flex_1()
+                .auto_correct(false)
                 .label(label.into())
                 .text_sm()
                 .font_family(mono)

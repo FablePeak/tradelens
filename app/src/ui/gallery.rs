@@ -740,7 +740,7 @@ mod tests {
     #[test]
     fn a_picture_can_be_opened_with_another_program_and_shown_in_its_folder() {
         let (dir, mut app) = fixture();
-        app.on_pick_paths(Vec::new()).expect("the platform has a file manager");
+        app.on_open_dialog(Vec::new()).expect("the platform has a file manager");
         app.press("label:Phóng to Ảnh chart 2").expect("the tile");
         app.wait_for("2 / 3").expect("opened");
         app.press("role:button[Mở bằng ứng dụng khác]").expect("open with another program");
@@ -791,7 +791,7 @@ mod tests {
         assert!(dir.path().join("attachments").join("images").is_dir(), "copied into the data folder");
 
         // The same picture picked again is stored once and not listed twice.
-        app.on_pick_paths(vec![source]).expect("answers the dialog");
+        app.on_open_dialog(vec![source]).expect("answers the dialog");
         app.press("label:Thêm ảnh vào Ảnh chart").expect("the add tile");
         app.wait_for_gone("1 file không đúng loại (Ảnh)", Duration::from_secs(3))
             .expect("a clean pick clears the note");

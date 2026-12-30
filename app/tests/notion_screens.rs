@@ -43,7 +43,7 @@ fn shows_containing(app: &mut Headless, what: &str, needle: &str) {
 fn a_zip_is_previewed_with_what_each_column_was_taken_for_and_imported_with_its_images() {
     let fixture = Fixture::new();
     let mut app = start(&fixture);
-    app.on_pick_paths(vec![core_fixture("notion_r_journal.zip")]).expect("answers the dialog");
+    app.on_open_dialog(vec![core_fixture("notion_r_journal.zip")]).expect("answers the dialog");
     app.press(DROPZONE).expect("the drop zone opens the dialog");
 
     shows_containing(&mut app, "the preview", "5 lệnh đọc được");
@@ -89,7 +89,7 @@ fn importing_the_same_zip_twice_stores_nothing_new() {
     let mut app = start(&fixture);
     for expected in ["Đã nhập 5 lệnh mới · 0 cập nhật · 0 không đổi", "Đã nhập 0 lệnh mới · 0 cập nhật · 5 không đổi"]
     {
-        app.on_pick_paths(vec![core_fixture("notion_r_journal.zip")]).expect("answers the dialog");
+        app.on_open_dialog(vec![core_fixture("notion_r_journal.zip")]).expect("answers the dialog");
         app.press(DROPZONE).expect("the drop zone opens the dialog");
         shows_containing(&mut app, "the preview", "5 lệnh đọc được");
         app.press("role:button[Nhập 5 lệnh]").expect("the import button");

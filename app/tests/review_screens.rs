@@ -664,7 +664,7 @@ fn an_mt5_html_report_adds_its_trades() {
     open_page(&mut app, "Nguồn dữ liệu", "Nhật ký import");
     app.wait_for("Chưa import gì").expect("the log is empty");
 
-    app.on_pick_paths(vec![fixture_file("mt5_en_hedge.html")]).expect("answers the dialog");
+    app.on_open_dialog(vec![fixture_file("mt5_en_hedge.html")]).expect("answers the dialog");
     app.press("label:Kéo thả báo cáo MT5 vào đây").expect("the drop zone opens the dialog");
     shows_text_containing(&mut app, "the result line", "mt5_en_hedge.html: ");
     shows_text_containing(&mut app, "the deals counted", " deal mới, ");
@@ -674,7 +674,7 @@ fn an_mt5_html_report_adds_its_trades() {
     app.wait_for("Import HTML").expect("the import log names the source");
 
     // The same report again stores nothing new.
-    app.on_pick_paths(vec![fixture_file("mt5_en_hedge.html")]).expect("answers the dialog");
+    app.on_open_dialog(vec![fixture_file("mt5_en_hedge.html")]).expect("answers the dialog");
     app.press("label:Kéo thả báo cáo MT5 vào đây").expect("the drop zone opens the dialog");
     shows_text_containing(&mut app, "the second result", " 0 deal mới, 0 deal cập nhật");
 }
@@ -686,7 +686,7 @@ fn a_file_that_is_not_a_report_is_refused_with_a_reason() {
     std::fs::write(&broken, "<html><body>không có bảng deal</body></html>").expect("writes");
     let mut app = fixture.start();
     open_page(&mut app, "Nguồn dữ liệu", "Nhật ký import");
-    app.on_pick_paths(vec![broken]).expect("answers the dialog");
+    app.on_open_dialog(vec![broken]).expect("answers the dialog");
     app.press("label:Kéo thả báo cáo MT5 vào đây").expect("the drop zone opens the dialog");
     shows_text_containing(&mut app, "the reason", "broken.html: không tìm thấy bảng Deals trong báo cáo");
 }
@@ -701,7 +701,7 @@ fn a_notion_export_is_previewed_then_imported_with_no_column_mapping() {
 
     let mut app = fixture.start();
     open_page(&mut app, "Nguồn dữ liệu", "Nhật ký import");
-    app.on_pick_paths(vec![file]).expect("answers the dialog");
+    app.on_open_dialog(vec![file]).expect("answers the dialog");
     app.press("label:Kéo thả file ZIP hoặc CSV của Notion vào đây").expect("the drop zone opens the dialog");
     shows_text_containing(&mut app, "the preview", &format!("{rows} lệnh đọc được"));
     app.wait_for("Cột tự nhận ra (từ nội dung, không cần ghép tay)").expect("the detected fields are listed");
@@ -736,7 +736,7 @@ fn a_notion_export_can_go_to_an_mt5_account() {
     let rows = notion::read_file(&file).expect("the fixture reads").rows.len();
     let mut app = fixture.start();
     open_page(&mut app, "Nguồn dữ liệu", "Nhật ký import");
-    app.on_pick_paths(vec![file]).expect("answers the dialog");
+    app.on_open_dialog(vec![file]).expect("answers the dialog");
     app.press("label:Kéo thả file ZIP hoặc CSV của Notion vào đây").expect("the drop zone opens the dialog");
     app.wait_for_within("Nhập vào tài khoản", WAIT).expect("the account choice shows");
     // The choice lists the accounts the page has read; opened before that read lands (a loaded
